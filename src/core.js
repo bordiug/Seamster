@@ -319,23 +319,6 @@ function _slab(bb,o,ox,oy,oz,ix,iy,iz,tmax){
   if(a>tn)tn=a;if(b<tf)tf=b;
   return tf>=0&&tn<=tf&&tn<=tmax;
 }
-function rayAny(B,ox,oy,oz,dx,dy,dz,tmax){
-  const {bb,left,start,cnt,order,pos,idx}=B;
-  const ix=1/(dx||1e-20),iy=1/(dy||1e-20),iz=1/(dz||1e-20);
-  let sp=0;_bvhStack[sp++]=0;
-  while(sp>0){
-    const n=_bvhStack[--sp];
-    if(!_slab(bb,n*6,ox,oy,oz,ix,iy,iz,tmax))continue;
-    if(left[n]<0){
-      const s=start[n],e=s+cnt[n];
-      for(let i=s;i<e;i++){
-        const t=rayTri(pos,idx,order[i],ox,oy,oz,dx,dy,dz);
-        if(t<tmax)return true;
-      }
-    }else{_bvhStack[sp++]=left[n];_bvhStack[sp++]=left[n]+1;}
-  }
-  return false;
-}
 function rayClosest(B,ox,oy,oz,dx,dy,dz){
   const {bb,left,start,cnt,order,pos,idx}=B;
   const ix=1/(dx||1e-20),iy=1/(dy||1e-20),iz=1/(dz||1e-20);
@@ -355,49 +338,8 @@ function rayClosest(B,ox,oy,oz,dx,dy,dz){
   return bf<0?null:{t:best,face:bf};
 }
 
-/* ---------- metric 3: ray-cast occlusion (cavity = fraction of blocked rays within radius) ---------- */
-async function metricOcclusion(topo,bvh,radius,nrays,smoothIters,onProgress,isCancelled){
-  const {V,pos,vn}=topo;
-  const occ=new Float32Array(V);
-  const rnd=mulberry32(1234);
-  const golden=0.6180339887498949;
-  const CH=3000;
-  for(let v0=0;v0<V;v0+=CH){
-    const v1=Math.min(V,v0+CH);
-    for(let v=v0;v<v1;v++){
-      const nx=vn[3*v],ny=vn[3*v+1],nz=vn[3*v+2];
-      const px=pos[3*v]+nx*1e-4,py=pos[3*v+1]+ny*1e-4,pz=pos[3*v+2]+nz*1e-4;
-      // tangent frame
-      let ax=1,ay=0,az=0;
-      if(Math.abs(nx)>0.9){ax=0;ay=1;}
-      let tx=ny*az-nz*ay,ty=nz*ax-nx*az,tz=nx*ay-ny*ax;
-      const tl=Math.hypot(tx,ty,tz)||1;tx/=tl;ty/=tl;tz/=tl;
-      const bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;
-      const rot=rnd()*6.283185307179586;
-      let hits=0;
-      for(let i=0;i<nrays;i++){
-        const u=(i+0.5)/nrays;
-        const r=Math.sqrt(u),z=Math.sqrt(1-u);
-        const phi=rot+6.283185307179586*i*golden;
-        const cx=r*Math.cos(phi),cy=r*Math.sin(phi);
-        const dx=tx*cx+bx*cy+nx*z,dy=ty*cx+by*cy+ny*z,dz=tz*cx+bz*cy+nz*z;
-        if(rayAny(bvh,px,py,pz,dx,dy,dz,radius))hits++;
-      }
-      occ[v]=hits/nrays;
-    }
-    if(onProgress)onProgress(v1/V);
-    await new Promise(r=>setTimeout(r,0));
-    if(isCancelled&&isCancelled())return null;
-  }
-  const sm=smoothField(topo,occ,smoothIters);
-  const ref=percentilePos(sm,0.98);
-  const vN=new Float32Array(V);
-  for(let v=0;v<V;v++)vN[v]=Math.min(1,sm[v]/ref);
-  return {vN,eN:edgesFromVertexField(topo,vN),fN:null,ref};
-}
-
 /* ---------- segmentation: multi-source Dijkstra, crossing a cavity edge is expensive ---------- */
-function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall){
+function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall,locked){
   const {F,nbr,nbrE,fc}=topo;
   const dist=new Float64Array(F).fill(Infinity);
   const lab=new Uint8Array(F).fill(255);
@@ -407,6 +349,7 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall){
   const push=(k,v)=>{let i=hn++;while(i>0){const p=(i-1)>>1;if(hk[p]<=k)break;hk[i]=hk[p];hv[i]=hv[p];i=p;}hk[i]=k;hv[i]=v;};
   for(let i=0;i<seedFaces.length;i++){
     const f=seedFaces[i];
+    if(locked&&locked[f]!==255)continue;
     if(dist[f]>0){dist[f]=0;lab[f]=seedLabels[i];push(0,f);}
   }
   while(hn>0){
@@ -420,6 +363,7 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall){
     if(d>dist[f])continue;
     for(let k=0;k<3;k++){
       const g=nbr[3*f+k];if(g<0)continue;
+      if(locked&&locked[g]!==255)continue;
       if(wall&&wall[nbrE[3*f+k]])continue;
       const w=eN[nbrE[3*f+k]];
       const pen=gamma===1?w:Math.pow(w,gamma);
@@ -429,6 +373,7 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall){
       if(nd<dist[g]){dist[g]=nd;lab[g]=lab[f];push(nd,g);}
     }
   }
+  if(locked)for(let f=0;f<F;f++)if(locked[f]!==255)lab[f]=locked[f];
   return lab;
 }
 function boundaryStats(topo,labels,eN,thr){
@@ -594,4 +539,151 @@ function shortestEdgePath(topo,eN,src,dst,K,Wd){
   for(let v=dst;v!==src;v=pv[v]){edges.push(pe[v]);verts.push(v);}
   verts.push(src);edges.reverse();verts.reverse();
   return {edges,verts};
+}
+
+/* ---------- modifier volume from a color region: extract -> decimate (QEM, boundary kept) -> thicken into a closed slab ---------- */
+function extractSubmesh(pos,idx,keep){
+  const V=pos.length/3,F=idx.length/3,map=new Int32Array(V).fill(-1);let nv=0,nf=0;
+  for(let f=0;f<F;f++)if(keep(f)){nf++;for(let k=0;k<3;k++){const v=idx[3*f+k];if(map[v]<0)map[v]=nv++;}}
+  const p=new Float64Array(nv*3),ix=new Uint32Array(nf*3);let q=0;
+  for(let v=0;v<V;v++)if(map[v]>=0){p[3*map[v]]=pos[3*v];p[3*map[v]+1]=pos[3*v+1];p[3*map[v]+2]=pos[3*v+2];}
+  for(let f=0;f<F;f++)if(keep(f)){for(let k=0;k<3;k++)ix[q++]=map[idx[3*f+k]];}
+  return {pos:p,idx:ix};
+}
+// tol: mm. Collapses always continue down to maxFaces, and beyond that while the error stays within tol.
+function decimateMesh(pos,idx,tol,maxFaces,minFaces){
+  const V=pos.length/3,F0=idx.length/3,P=Float64Array.from(pos),fv=Int32Array.from(idx);
+  const vf=new Array(V);for(let v=0;v<V;v++)vf[v]=[];
+  for(let f=0;f<F0;f++)for(let k=0;k<3;k++)vf[fv[3*f+k]].push(f);
+  const alive=f=>fv[3*f]>=0;
+  const Q=new Float64Array(V*10),isB=new Uint8Array(V),ver=new Int32Array(V),vdead=new Uint8Array(V);
+  const addPlane=(v,a,b,c,d,w)=>{const o=v*10;Q[o]+=w*a*a;Q[o+1]+=w*a*b;Q[o+2]+=w*a*c;Q[o+3]+=w*a*d;Q[o+4]+=w*b*b;Q[o+5]+=w*b*c;Q[o+6]+=w*b*d;Q[o+7]+=w*c*c;Q[o+8]+=w*c*d;Q[o+9]+=w*d*d;};
+  const nrm=(a,b,c,out)=>{
+    const ux=P[3*b]-P[3*a],uy=P[3*b+1]-P[3*a+1],uz=P[3*b+2]-P[3*a+2],vx=P[3*c]-P[3*a],vy=P[3*c+1]-P[3*a+1],vz=P[3*c+2]-P[3*a+2];
+    out[0]=uy*vz-uz*vy;out[1]=uz*vx-ux*vz;out[2]=ux*vy-uy*vx;
+    return Math.hypot(out[0],out[1],out[2]);
+  };
+  const tmp=[0,0,0];
+  const ecount=new Map();const ek=(a,b)=>a<b?a*V+b:b*V+a;
+  for(let f=0;f<F0;f++){
+    const a=fv[3*f],b=fv[3*f+1],c=fv[3*f+2];
+    const l=nrm(a,b,c,tmp);if(l<1e-18)continue;
+    const nx=tmp[0]/l,ny=tmp[1]/l,nz=tmp[2]/l;
+    for(const v of [a,b,c])addPlane(v,nx,ny,nz,-(nx*P[3*a]+ny*P[3*a+1]+nz*P[3*a+2]),1);
+    for(let k=0;k<3;k++){const k2=ek(fv[3*f+k],fv[3*f+(k+1)%3]);ecount.set(k2,(ecount.get(k2)||0)+1);}
+  }
+  for(let f=0;f<F0;f++){
+    const l=nrm(fv[3*f],fv[3*f+1],fv[3*f+2],tmp);if(l<1e-18)continue;
+    const nx=tmp[0]/l,ny=tmp[1]/l,nz=tmp[2]/l;
+    for(let k=0;k<3;k++){
+      const a=fv[3*f+k],b=fv[3*f+(k+1)%3];
+      if(ecount.get(ek(a,b))!==1)continue;
+      isB[a]=1;isB[b]=1;
+      const ex=P[3*b]-P[3*a],ey=P[3*b+1]-P[3*a+1],ez=P[3*b+2]-P[3*a+2];
+      let bx=ey*nz-ez*ny,by=ez*nx-ex*nz,bz=ex*ny-ey*nx;const bl=Math.hypot(bx,by,bz);if(bl<1e-18)continue;
+      bx/=bl;by/=bl;bz/=bl;const d=-(bx*P[3*a]+by*P[3*a+1]+bz*P[3*a+2]);
+      addPlane(a,bx,by,bz,d,6);addPlane(b,bx,by,bz,d,6);
+    }
+  }
+  const err=(o1,o2,x,y,z)=>{
+    let s=0;const q=(i)=>Q[o1+i]+Q[o2+i];
+    return q(0)*x*x+2*q(1)*x*y+2*q(2)*x*z+2*q(3)*x+q(4)*y*y+2*q(5)*y*z+2*q(6)*y+q(7)*z*z+2*q(8)*z+q(9);
+  };
+  // heap of [cost,u,v,verU,verV]
+  const H=[];
+  const hpush=e=>{let i=H.length;H.push(e);while(i>0){const p=(i-1)>>1;if(H[p][0]<=e[0])break;H[i]=H[p];i=p;}H[i]=e;};
+  const hpop=()=>{const top=H[0],last=H.pop();if(H.length){let i=0;const n=H.length;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=last[0])break;H[i]=H[c];i=c;}H[i]=last;}return top;};
+  const best=(u,v)=>{ // best target among u, v, midpoint -> [cost,x,y,z]
+    const ou=u*10,ov=v*10;
+    const cand=[[P[3*u],P[3*u+1],P[3*u+2]],[P[3*v],P[3*v+1],P[3*v+2]],[(P[3*u]+P[3*v])/2,(P[3*u+1]+P[3*v+1])/2,(P[3*u+2]+P[3*v+2])/2]];
+    let bi=-1,bc=Infinity;
+    for(let i=0;i<3;i++){
+      if(isB[u]&&!isB[v]&&i!==0)continue;
+      if(isB[v]&&!isB[u]&&i!==1)continue;
+      const c=err(ou,ov,cand[i][0],cand[i][1],cand[i][2]);if(c<bc){bc=c;bi=i;}
+    }
+    return bi<0?null:[bc,cand[bi][0],cand[bi][1],cand[bi][2]];
+  };
+  const nbrs=(v)=>{const s=new Set();for(const f of vf[v])if(alive(f))for(let k=0;k<3;k++){const w=fv[3*f+k];if(w!==v)s.add(w);}return s;};
+  const pushEdge=(u,v)=>{const b=best(u,v);if(b)hpush([b[0],u,v,ver[u],ver[v]]);};
+  for(let f=0;f<F0;f++)for(let k=0;k<3;k++){const a=fv[3*f+k],b=fv[3*f+(k+1)%3];if(a<b||ecount.get(ek(a,b))===1)pushEdge(a,b);}
+  let faces=F0;const thr=tol*tol*3,n0=[0,0,0],n1=[0,0,0];
+  const sharedOf=(u,v)=>{const r=[];for(const f of vf[u])if(alive(f)&&(fv[3*f]===v||fv[3*f+1]===v||fv[3*f+2]===v))r.push(f);return r;};
+  while(H.length&&faces>minFaces){
+    const e=H[0];
+    if(vdead[e[1]]||vdead[e[2]]||e[3]!==ver[e[1]]||e[4]!==ver[e[2]]){hpop();continue;}
+    if(e[0]>thr&&faces<=maxFaces)break;
+    hpop();
+    let s=e[1],r=e[2];
+    const sh=sharedOf(s,r);
+    if(!sh.length)continue;
+    const bd=sh.length===1;
+    if(isB[s]&&isB[r]&&!bd)continue;
+    if(isB[r]&&!isB[s]){const t=s;s=r;r=t;}
+    const Nu=nbrs(s),Nv=nbrs(r);let common=0;for(const w of Nu)if(w!==r&&Nv.has(w))common++;
+    if(common!==sh.length)continue;
+    const b=best(s,r);if(!b)continue;
+    const tx=b[1],ty=b[2],tz=b[3];
+    // flip / degeneracy guard
+    let ok=true;const shs=new Set(sh);
+    const chk=v=>{for(const f of vf[v]){
+      if(!alive(f)||shs.has(f))continue;
+      const a=fv[3*f],bb=fv[3*f+1],c=fv[3*f+2];
+      const l0=nrm(a,bb,c,n0);if(l0<1e-18)continue;
+      const pt=w=>w===s||w===r?[tx,ty,tz]:[P[3*w],P[3*w+1],P[3*w+2]];
+      const A=pt(a),B=pt(bb),C=pt(c);
+      const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
+      const mx=uy*vz-uz*vy,my=uz*vx-ux*vz,mz=ux*vy-uy*vx,l1=Math.hypot(mx,my,mz);
+      if(l1<1e-12*Math.max(1,l0)||(mx*n0[0]+my*n0[1]+mz*n0[2])/(l1*l0)<0.2){ok=false;return;}
+    }};
+    chk(s);if(ok)chk(r);
+    if(!ok)continue;
+    // apply
+    for(const f of sh){fv[3*f]=-1;fv[3*f+1]=-1;fv[3*f+2]=-1;faces--;}
+    for(const f of vf[r]){if(!alive(f))continue;for(let k=0;k<3;k++)if(fv[3*f+k]===r)fv[3*f+k]=s;vf[s].push(f);}
+    vf[r]=[];vdead[r]=1;
+    vf[s]=vf[s].filter(alive);
+    P[3*s]=tx;P[3*s+1]=ty;P[3*s+2]=tz;
+    for(let i=0;i<10;i++)Q[s*10+i]+=Q[r*10+i];
+    isB[s]=isB[s]|isB[r];ver[s]++;
+    for(const w of nbrs(s))pushEdge(s,w);
+  }
+  // compact
+  const map=new Int32Array(V).fill(-1);let nv=0,nf=0;
+  for(let f=0;f<F0;f++)if(alive(f)){nf++;for(let k=0;k<3;k++){const v=fv[3*f+k];if(map[v]<0)map[v]=nv++;}}
+  const op=new Float64Array(nv*3),oi=new Uint32Array(nf*3);let q=0;
+  for(let v=0;v<V;v++)if(map[v]>=0){op[3*map[v]]=P[3*v];op[3*map[v]+1]=P[3*v+1];op[3*map[v]+2]=P[3*v+2];}
+  for(let f=0;f<F0;f++)if(alive(f)){for(let k=0;k<3;k++)oi[q++]=map[fv[3*f+k]];}
+  return {pos:op,idx:oi};
+}
+// closed slab around an (outward-oriented) open surface: top = surface + push*n, bottom = surface - depth*n, side walls on the boundary.
+function thickenSurface(pos,idx,push,depth){
+  const V=pos.length/3,F=idx.length/3,N=new Float64Array(V*3);
+  for(let f=0;f<F;f++){
+    const a=idx[3*f],b=idx[3*f+1],c=idx[3*f+2];
+    const ux=pos[3*b]-pos[3*a],uy=pos[3*b+1]-pos[3*a+1],uz=pos[3*b+2]-pos[3*a+2],vx=pos[3*c]-pos[3*a],vy=pos[3*c+1]-pos[3*a+1],vz=pos[3*c+2]-pos[3*a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;   // area-weighted
+    for(const v of [a,b,c]){N[3*v]+=nx;N[3*v+1]+=ny;N[3*v+2]+=nz;}
+  }
+  for(let v=0;v<V;v++){const l=Math.hypot(N[3*v],N[3*v+1],N[3*v+2])||1;N[3*v]/=l;N[3*v+1]/=l;N[3*v+2]/=l;}
+  const out=new Float64Array(V*6);
+  for(let v=0;v<V;v++)for(let a=0;a<3;a++){out[3*v+a]=pos[3*v+a]+N[3*v+a]*push;out[3*(V+v)+a]=pos[3*v+a]-N[3*v+a]*depth;}
+  const tris=[];
+  for(let f=0;f<F;f++){tris.push(idx[3*f],idx[3*f+1],idx[3*f+2]);tris.push(V+idx[3*f],V+idx[3*f+2],V+idx[3*f+1]);}
+  const dir=new Set();
+  for(let f=0;f<F;f++)for(let k=0;k<3;k++)dir.add(idx[3*f+k]*V+idx[3*f+(k+1)%3]);
+  for(let f=0;f<F;f++)for(let k=0;k<3;k++){
+    const a=idx[3*f+k],b=idx[3*f+(k+1)%3];
+    if(dir.has(b*V+a))continue;                       // interior edge
+    tris.push(b,a,V+a, b,V+a,V+b);                    // wall opposes the top face's directed edge a->b
+  }
+  return {pos:out,idx:Uint32Array.from(tris)};
+}
+function makeModifierMesh(pos,idx,keep,opts){
+  const sub=extractSubmesh(pos,idx,keep);
+  if(!sub.idx.length)return null;
+  const dec=decimateMesh(sub.pos,sub.idx,opts.tol,opts.maxFaces,24);
+  const slab=thickenSurface(dec.pos,dec.idx,opts.push,opts.depth);
+  slab.srcFaces=sub.idx.length/3;slab.decFaces=dec.idx.length/3;
+  return slab;
 }
