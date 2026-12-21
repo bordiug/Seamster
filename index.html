@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Seamster — v0.8</title>
+<title>Seamster — v0.9</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   :root{--bg:#16181d;--panel:#1e2128;--line:#2e333d;--txt:#d8dce4;--dim:#8b93a3;--acc:#5aa2ff}
@@ -19,7 +19,7 @@
   button.on{border-color:var(--acc);background:#233248}
   .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
   label{display:block}
-  .meth{display:block;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0;cursor:pointer}
+  .meth{display:block;border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin:4px 0;cursor:pointer}
   .meth:has(input:checked){border-color:var(--acc);background:#1c2635}
   .meth b{font-weight:600}
   .meth span{display:block;color:var(--dim);font-size:11.5px}
@@ -52,10 +52,8 @@
   .rot{display:grid;grid-template-columns:16px 1fr 52px;gap:6px;align-items:center;margin:2px 0}
   .rot input[type=number],.num{width:52px;background:#14161a;color:var(--txt);border:1px solid #3a4150;border-radius:5px;padding:2px 4px;font:inherit}
   #hud-stats{display:none;width:330px;max-height:60vh;overflow:auto}
-  #hud-keys{left:352px;bottom:12px;font-size:11.5px;line-height:1.55;color:#b9c0cc;max-width:340px}
-  #hud-keys b{color:#fff;font-weight:600;display:inline-block;min-width:54px}
   #gizmo{position:fixed;right:10px;bottom:10px;width:120px;height:120px;z-index:5;cursor:pointer}
-  #hud-display h3,#hud-rot h3,#hud-keys h3{margin:0 0 4px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .hud h3{margin:0 0 4px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
   details summary{cursor:pointer;color:var(--dim);margin:6px 0}
   .tplbox{background:#14161a;border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:4px 0;font-size:11.5px;color:#b9c0cc}
   .tplbox.warn{border-color:#a5542a;color:#ffb58a}
@@ -63,6 +61,33 @@
   #toast{position:fixed;left:calc(340px + (100vw - 340px)/2);transform:translateX(-50%);bottom:28px;background:#000c;color:#fff;border:1px solid #fff3;border-radius:8px;padding:6px 14px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s}
   #legend{position:fixed;right:140px;bottom:14px;background:#1e2128cc;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:11.5px;display:none}
   #legend i{display:inline-block;width:120px;height:10px;vertical-align:middle;margin:0 6px;border-radius:5px;background:linear-gradient(90deg,#4d5466,#facc26,#e61a1a)}
+  .brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .brand h1 small{color:var(--dim);font-weight:400}
+  a.help{display:inline-flex;width:22px;height:22px;border-radius:50%;border:1px solid #3a4150;align-items:center;justify-content:center;color:var(--dim);text-decoration:none;font-weight:700}
+  a.help:hover{color:#fff;border-color:var(--acc)}
+  details.sec{border-top:1px solid var(--line);padding:2px 0 8px}
+  details.sec>summary{list-style:none;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:9px 0 5px;margin:0;user-select:none}
+  details.sec>summary::-webkit-details-marker{display:none}
+  details.sec>summary::before{content:'▸';display:inline-block;width:14px;font-size:12px;transition:transform .15s}
+  details.sec[open]>summary::before{transform:rotate(90deg)}
+  details.sub>summary{font-size:12px;margin:6px 0 2px}
+  .sub3{font-size:11px;color:var(--dim);margin:10px 0 2px}
+  .row.small button{padding:3px 8px}
+  button.pri{background:#2b4a78;border-color:#3d67a6}
+  button.pri:hover{background:#355a90}
+  .seg2{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:4px 0 8px}
+  .seg2 button{border-radius:0}
+  .seg2 button:first-child{border-radius:6px 0 0 6px}
+  .seg2 button:last-child{border-radius:0 6px 6px 0;border-left:none}
+  kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid #4a5263;border-bottom-width:2px;border-radius:4px;background:#14161a;color:#cfd5df;font:600 10.5px/15px ui-monospace,Menlo,monospace;text-align:center;margin-left:3px}
+  #hud-keys kbd{margin:0 1px}
+  label.pick{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  #tipbox{position:fixed;z-index:50;max-width:280px;background:#0d0f13;border:1px solid #3a4150;border-radius:7px;padding:7px 9px;font-size:12px;line-height:1.45;color:var(--txt);pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 4px 14px #0008}
+  .hudbtn{position:fixed;left:352px;bottom:12px;z-index:6;background:#1e2128dd;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px}
+  #hud-keys{left:352px;bottom:48px;font-size:12px;color:#c3c9d4;max-width:none}
+  .kgrid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 22px}
+  .kgrid h3{margin:0 0 4px}
+  .kgrid p{margin:3px 0;white-space:nowrap}
 </style>
 <script type="importmap">
 {"imports":{
@@ -74,80 +99,95 @@
 </head>
 <body>
 <div id="side">
-  <h1>Seamster <small style="color:var(--dim);font-weight:400">v0.8</small></h1>
-  <div class="sub">Разделение модели на цвета по впадинам для многоцветной печати</div>
+  <div class="brand"><h1>Seamster <small>v0.9</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="Инструкция на GitHub">?</a></div>
 
-  <h2>Модель</h2>
+  <details class="sec" open><summary>Модель</summary>
   <div class="row">
-    <button id="open-btn">Открыть STL / OBJ / 3MF</button>
+    <button id="open-btn" class="pri" data-tip="STL, OBJ или 3MF. Можно просто перетащить файл на окно.">Открыть…</button>
     <input id="file" type="file" accept=".stl,.obj,.3mf" hidden>
-    <button id="reload" title="Сбросить всё (семена, линии, заморозку) и заново прочитать модель. В Chrome файл перечитывается с диска, если он был открыт через кнопку «Открыть».">Перезагрузить модель</button>
+    <button id="reload" data-tip="Сбросить всё (семена, линии, заморозку) и прочитать модель заново. В Chrome файл перечитывается с диска, если открыт кнопкой «Открыть».">⟲ Перезагрузить</button>
   </div>
-  <div class="row">
-    <button id="t-fig">Тест: фигурка</button>
-    <button id="t-rock">Тест: камень</button>
-  </div>
-  <div class="hint">Можно перетащить файл на окно. Нужны нормали наружу (ориентация определяется по знаку объёма).</div>
+  <div class="row small"><span class="hint">Тест:</span><button id="t-fig">фигурка</button><button id="t-rock">камень</button></div>
+  </details>
 
-  <h2>Метрика cavity</h2>
-  <label class="meth"><input type="radio" name="m" value="dihedral" checked>
-    <b> Вогнутые рёбра (dihedral)</b>
-    <span>Угол между гранями, только вогнутые. Мгновенно.</span></label>
-  <div id="p-dihedral">
-    <div class="sl" title="Угол между гранями, при котором впадина считается максимальной (100%). Меньше = чувствительнее к мелким складкам."><span>Угол насыщения</span><input id="dh-cap" type="range" min="10" max="90" step="1" value="45"><output></output></div>
+  <details class="sec" open><summary>Цвета</summary>
+  <div class="sw" id="sw"></div>
+  <div class="row small">
+    <label class="pick" data-tip="Цвет активной кнопки (клавиши 1–6). Это только цвет на экране: настоящий филамент выбираешь в Bambu Studio по номеру слота.">Изменить <input type="color" id="pal-pick"></label>
+    <button id="pal-reset" data-tip="Вернуть стандартные цвета 1–6">Сбросить</button>
   </div>
-  <details><summary>Дополнительно: метод кривизны</summary>
-  <label class="meth"><input type="radio" name="m" value="curvature">
-    <b> Кривизна (cotangent)</b>
-    <span>Ловит плавные впадины, чувствителен к шуму сетки.</span></label>
-  <div id="p-curvature" style="display:none">
-    <div class="sl" title="Сколько раз усреднять значения по соседним вершинам. Больше = меньше шума, мягче границы."><span>Сглаживание</span><input id="cv-sm" type="range" min="0" max="12" step="1" value="2"><output></output></div>
+  <label id="pal-fil-row" style="display:none" data-tip="Кнопки 1–6 берут цвета филаментов из загруженного 3MF-проекта. Если два филамента похожи (два белых), они станут неразличимы: тогда выключи."><input type="checkbox" id="pal-fil"> цвета филаментов из 3MF</label>
+  </details>
+
+  <details class="sec" open><summary>Разметка</summary>
+  <div class="seg2" id="tools">
+    <button data-tool="seed" class="on" data-tip="Клик по модели ставит семя активного цвета. Цвет растёт от семян и упирается во впадины.">Семена <kbd>S</kbd></button>
+    <button data-tool="cut" data-tip="Кликай точки вдоль впадины: путь между ними прилипает к ней. Замкнутое кольцо делит модель стеной.">Разрез <kbd>L</kbd></button>
+  </div>
+
+  <div id="seedpanel">
+    <div class="row">
+      <button id="brush" data-tip="Зажми левую кнопку и веди: ставится линия семян. Вращать: правой кнопкой или левой с зажатым пробелом.">Кисть <kbd>B</kbd></button>
+      <button id="undo" data-tip="Отменить последнее семя или весь мазок кистью. Cmd+Z тоже.">Отмена <kbd>Z</kbd></button>
+      <button id="clear" data-tip="Удалить все семена (отменяется через Z)">Очистить</button>
+    </div>
+    <div class="sl" data-tip="Насколько цвет упирается во впадины. Больше = цвет не перетекает через разрывы во впадине. Настрой один раз под модель. Готовые части защищай заморозкой."><span>Сила границ</span><input id="lam" type="range" min="0" max="20" step="0.5" value="5"><output></output></div>
+    <div class="sub3">Защитить готовое</div>
+    <div class="row">
+      <button id="fc-col" data-tip="Грани активного цвета остаются как есть: семена и «Сила границ» их больше не меняют, кисть их не перекрашивает.">❄ Цвет <kbd>C</kbd></button>
+      <button id="fc-all" data-tip="Заморозить все уже раскрашенные грани">❄ Всё</button>
+      <button id="fc-off" data-tip="Снять заморозку со всех граней">Разморозить <kbd>U</kbd></button>
+    </div>
+    <div class="row">
+      <button id="fz-all" data-tip="Границы между цветами превращаются в жёлтые линии разреза. Их можно стереть (Shift+клик в режиме разреза) или достроить.">Швы → линии <kbd>F</kbd></button>
+      <button id="fz-col" data-tip="Только швы вокруг активного цвета">…только активный</button>
+    </div>
+    <div class="hint" id="fc-note"></div>
+  </div>
+
+  <div id="cutpanel" style="display:none">
+    <div class="row">
+      <button id="cut-close" data-tip="Замкнуть кольцо (или клик у первой точки)">Замкнуть <kbd>Enter</kbd></button>
+      <button id="cut-end" data-tip="Закончить незамкнутую линию">Закончить <kbd>Esc</kbd></button>
+    </div>
+    <div class="row">
+      <button id="cut-undo">Отмена точки <kbd>Z</kbd></button>
+      <button id="cut-clear" data-tip="Стереть все линии разреза">Стереть все</button>
+    </div>
+    <div class="sl" data-tip="Насколько путь тянется к впадинам. 0 = обычный кратчайший путь. Меняется на лету: Shift+колесо или [ ]."><span>Прилипание</span><input id="cut-k" type="range" min="0" max="11" step="1" value="8"><output></output></div>
+    <div class="sl" data-tip="Держит путь в коридоре вдоль прямой между точками. Для разреза по ровной поверхности: прилипание 0, выпрямление 1–3."><span>Выпрямление</span><input id="cut-s" type="range" min="0" max="10" step="0.5" value="0"><output></output></div>
+    <div class="sl" data-tip="Клик смещается на самую глубокую впадину в этом радиусе (доля размера модели). 0 = точно куда кликнул."><span>Захват точки</span><input id="cut-snap" type="range" min="0" max="0.06" step="0.005" value="0.02"><output></output></div>
+    <label data-tip="Путь липнет и к выпуклым рёбрам (острые грани, фаски). Чувствительность: «Угол насыщения» в разделе «Поиск впадин»."><input type="checkbox" id="cut-convex"> липнуть и к выпуклым рёбрам</label>
   </div>
   </details>
+
+  <details class="sec"><summary>Поиск впадин</summary>
+  <label class="meth" data-tip="Угол между соседними гранями, только вогнутые. Работает мгновенно. Основной метод."><input type="radio" name="m" value="dihedral" checked> Вогнутые рёбра</label>
+  <div id="p-dihedral">
+    <div class="sl" data-tip="Угол, при котором впадина считается максимальной. Меньше = чувствительнее к мелким складкам."><span>Угол насыщения</span><input id="dh-cap" type="range" min="10" max="90" step="1" value="45"><output></output></div>
+  </div>
+  <label class="meth" data-tip="Ловит плавные впадины, но чувствителен к шуму сетки."><input type="radio" name="m" value="curvature"> Кривизна (доп.)</label>
+  <div id="p-curvature" style="display:none">
+    <div class="sl" data-tip="Сколько раз усреднять по соседям. Больше = меньше шума, мягче границы."><span>Сглаживание</span><input id="cv-sm" type="range" min="0" max="12" step="1" value="2"><output></output></div>
+  </div>
   <div id="bar" style="display:none"><i></i></div>
+  </details>
 
-  <h2>Разметка</h2>
-  <div class="row" id="tools">
-    <button data-tool="seed" class="on">Семена (S)</button>
-    <button data-tool="cut">Разрез по впадине (L)</button>
-  </div>
-  <div class="sw" id="sw"></div>
-  <label id="pal-fil-row" style="display:none" title="Кнопки 1–6 и раскраска модели берут цвета филаментов из загруженного 3MF-проекта. Похожие филаменты (два белых) будут неразличимы: тогда выключи."><input type="checkbox" id="pal-fil"> цвета филаментов из 3MF</label>
-  <div id="cutpanel" style="display:none">
-    <div class="hint">Кликай точки вдоль впадины: путь между ними сам прилипает к ней. Замкнёшь кольцо (клик у первой точки или Enter), и модель разделится стеной. Потом в режиме «Семена» ткни в каждую часть: цвет зальёт её до разреза. Линии можно ставить встык (точка рядом с готовым разрезом цепляется к нему). <b>Shift+клик</b> по жёлтой линии стирает её (зафиксированный шов стирается по участкам между развилками).<br><b>Shift + колесо</b> (или клавиши [ и ]) меняет «Прилипание пути» прямо во время рисования, превью обновляется сразу.</div>
-    <div class="sl" title="Насколько путь тянется к впадинам. 0 = обычный кратчайший путь по рёбрам. Ступени мелкие около нуля. Shift+колесо или [ ]."><span>Прилипание пути</span><input id="cut-k" type="range" min="0" max="11" step="1" value="8"><output></output></div>
-    <div class="sl" title="Держит путь в узком коридоре вдоль прямого сечения между точками. Для разреза по ровной поверхности: поставь прилипание 0, выпрямление 1–3. 0 = выключено."><span>Выпрямление</span><input id="cut-s" type="range" min="0" max="10" step="0.5" value="0"><output></output></div>
-    <div class="sl" title="Точка клика смещается на самую глубокую впадину в этом радиусе (доля размера модели). 0 = точно куда кликнул."><span>Захват точки</span><input id="cut-snap" type="range" min="0" max="0.06" step="0.005" value="0.02"><output></output></div>
-    <label title="Путь тянется не только ко впадинам, но и к выпуклым рёбрам (острым граням, фаскам). Чувствительность задаёт «Угол насыщения» метрики 1: чтобы поймать едва заметные рёбра, уменьши его."><input type="checkbox" id="cut-convex"> липнуть и к выпуклым рёбрам</label>
-    <div class="row"><button id="cut-close">Замкнуть (Enter)</button><button id="cut-end">Закончить линию (Esc)</button></div>
-    <div class="row"><button id="cut-undo">Отменить точку (Z)</button><button id="cut-clear">Стереть все разрезы</button></div>
-  </div>
-  <div id="seedpanel">
-  <div class="row"><button id="brush">Кисть (B)</button><button id="undo">Отменить (Z)</button><button id="clear">Очистить</button></div>
-  <div class="hint">Цвет: клавиши 1–6. Клик по модели: семя. <b>Кисть (B)</b>: зажми левую кнопку и веди по модели, ставится линия семян; вращение в этом режиме правой кнопкой или левой с зажатым <b>пробелом</b>. Z / Cmd+Z отменяет весь мазок. «Очистить» тоже отменяется через Z. <b>R</b>: вернуть камеру. Shift+клик: удалить ближайшее семя. Цвета растут от семян и упираются во впадины, поэтому лучше ставить семя в центр области, а у границы линией вдоль неё.</div>
-  <div class="row"><button id="fz-all" title="Граница между разными цветами превращается в жёлтые линии (стены). Дальше семена, барьер и резкость уже не могут её сдвинуть.">Зафиксировать швы (F)</button><button id="fz-col" title="Только швы вокруг активного цвета (клавиши 1–6).">…вокруг активного цвета</button></div>
-  <div class="hint">Зафиксированный шов становится жёлтой линией: меняй параметры и семена для остальной модели, готовая часть не поплывёт. Линию можно стереть (Shift+клик по ней в режиме разреза) или достроить инструментом «Разрез» (L).</div>
-  <div class="sl" title="Насколько цвет упирается во впадины. Больше = цвет не перетекает через разрывы во впадине. Настрой один раз под модель. Готовые части не поплывут, если заморозить их цвета."><span>Сила границ</span><input id="lam" type="range" min="0" max="20" step="0.5" value="5"><output></output></div>
-  <div class="row"><button id="fc-col" title="Грани этого цвета остаются как есть: семена и «Сила границ» их больше не меняют. Клавиша C.">Заморозить цвет (C)</button><button id="fc-all">Заморозить всё</button><button id="fc-off">Разморозить (U)</button></div>
-  <div class="hint" id="fc-note"></div>
-
-  </div>
-
-  <h2>Экспорт</h2>
-  <div id="exrows" class="hint">Сначала раскрась модель (семена).</div>
-  <div class="hint">Модификатор: для отмеченного цвета в 3MF добавится упрощённый замкнутый объём вокруг этой области. Настройки (стенки, fuzzy skin) задаёшь в Bambu Studio.</div>
-  <div class="sl" title="Насколько объём модификатора выступает над поверхностью, чтобы гарантированно накрыть область."><span>Вынос наружу, мм</span><input id="md-push" type="range" min="0" max="2" step="0.05" value="0.4"><output></output></div>
-  <div class="sl" title="Насколько объём модификатора уходит внутрь модели. Слишком много на тонких частях даёт самопересечение."><span>Глубина внутрь, мм</span><input id="md-depth" type="range" min="0.5" max="10" step="0.25" value="2"><output></output></div>
-  <div class="sl" title="Верхняя граница числа граней упрощённой поверхности. Меньше = легче файл, грубее граница."><span>Граней (макс.)</span><input id="md-max" type="range" min="500" max="30000" step="500" value="8000"><output></output></div>
-  <h2>Файл</h2>
-  <div class="hint">Имя файла</div>
+  <details class="sec" open><summary>Экспорт</summary>
+  <div id="exrows" class="hint">Сначала раскрась модель.</div>
+  <details class="sub"><summary data-tip="Для цветов с галкой «модификатор» в 3MF добавится упрощённый замкнутый объём вокруг области. Стенки, fuzzy skin и т. п. задаёшь в Bambu Studio.">Параметры модификаторов</summary>
+    <div class="sl" data-tip="Насколько объём выступает над поверхностью, чтобы накрыть область целиком."><span>Наружу, мм</span><input id="md-push" type="range" min="0" max="2" step="0.05" value="0.4"><output></output></div>
+    <div class="sl" data-tip="Насколько объём уходит внутрь модели. Слишком много на тонких частях даёт самопересечение."><span>Внутрь, мм</span><input id="md-depth" type="range" min="0.5" max="10" step="0.25" value="2"><output></output></div>
+    <div class="sl" data-tip="Предел числа граней упрощённой поверхности. Меньше = легче файл, грубее граница."><span>Граней макс.</span><input id="md-max" type="range" min="500" max="30000" step="500" value="8000"><output></output></div>
+  </details>
+  <div class="hint" style="margin-top:6px">Имя файла</div>
   <input id="ex-name" class="txt" type="text" value="model_painted" spellcheck="false">
   <div id="tplbox" class="tplbox warn">Шаблон Bambu не выбран.</div>
-  <div class="row"><button id="tpl-btn" title="Выбери любой проект .3mf, сохранённый в Bambu Studio. Из него берутся project_settings.config и slice_info.config: без них Bambu пишет «old version» и теряет цвета.">Шаблон: выбрать 3MF из Bambu…</button><input id="tpl-file" type="file" accept=".3mf" hidden></div>
-  <div class="row"><button id="ex-3mf">Скачать 3MF</button><button id="ex-obj">OBJ (группы)</button></div>
+  <div class="row"><button id="tpl-btn" data-tip="Выбери любой проект .3mf, сохранённый в Bambu Studio. Из него берутся настройки принтера: без них Bambu пишет «old version» и теряет цвета. Запоминается в браузере.">Шаблон Bambu…</button><input id="tpl-file" type="file" accept=".3mf" hidden></div>
+  <div class="row"><button id="ex-3mf" class="pri">Скачать 3MF</button><button id="ex-obj" data-tip="OBJ с группой граней на каждый цвет">OBJ</button></div>
   <div class="hint" id="ex-note"></div>
-
-  </div>
+  </details>
+</div>
 <div id="view"></div>
 <div id="hud-display" class="hud">
   <h3>Показ</h3>
@@ -171,8 +211,7 @@
     <div class="rot"><b>X</b><input id="rot-x" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-xn" type="number" min="-180" max="180" step="1" value="0"></div>
     <div class="rot"><b>Y</b><input id="rot-y" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-yn" type="number" min="-180" max="180" step="1" value="0"></div>
     <div class="rot"><b>Z</b><input id="rot-z" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-zn" type="number" min="-180" max="180" step="1" value="0"></div>
-    <div class="row"><button id="rot-reset">Сбросить поворот</button></div>
-    <div class="hint">Сетка на уровне низа модели = плоскость стола. В экспорт записывается как есть.</div>
+    <div class="row"><button id="rot-reset" data-tip="Сетка на уровне низа модели = плоскость стола. Поворот записывается в экспорт как есть.">Сбросить поворот</button></div>
   </div>
   <div id="hud-stats" class="hud">
     <h3>Статистика (I)</h3>
@@ -181,16 +220,39 @@
     <div id="stats">—</div>
   </div>
 </div>
-<div id="hud-keys" class="hud">
-  <h3>Клавиши (?)</h3>
-  <b>1–6</b> цвет &nbsp; <b>S</b> семена &nbsp; <b>B</b> кисть<br>
-  <b>L</b> разрез по впадине &nbsp; <b>Enter</b> замкнуть &nbsp; <b>Esc</b> закончить<br>
-  <b>Z</b> отмена &nbsp; <b>F</b> зафиксировать швы<br>
-  <b>C</b> заморозить цвет &nbsp; <b>U</b> разморозить<br>
-  <b>W</b> сетка &nbsp; <b>H</b> сегменты/heatmap &nbsp; <b>I</b> статистика<br>
-  <b>R</b> сброс камеры &nbsp; <b>Пробел</b> вращать в режиме кисти<br>
-  <b>[ ]</b> или Shift+колесо: прилипание пути &nbsp; Shift+клик: стереть
+<button id="keys-btn" class="hudbtn" data-tip="Показать/скрыть горячие клавиши (?)">⌨ Клавиши</button>
+<div id="hud-keys" class="hud" style="display:none">
+  <div class="kgrid">
+    <div><h3>Цвета и инструменты</h3>
+      <p><kbd>1</kbd>…<kbd>6</kbd> выбрать цвет</p>
+      <p><kbd>S</kbd> семена</p>
+      <p><kbd>B</kbd> кисть (в режиме семян)</p>
+      <p><kbd>L</kbd> разрез по впадине</p>
+      <p><kbd>Z</kbd> отмена</p>
+    </div>
+    <div><h3>Семена и кисть</h3>
+      <p><kbd>Клик</kbd> поставить семя</p>
+      <p><kbd>Shift</kbd>+<kbd>клик</kbd> удалить семя</p>
+      <p><kbd>Пробел</kbd>+<kbd>тянуть</kbd> вращать в кисти</p>
+      <p><kbd>C</kbd> заморозить цвет · <kbd>U</kbd> разморозить</p>
+      <p><kbd>F</kbd> швы → линии</p>
+    </div>
+    <div><h3>Разрез</h3>
+      <p><kbd>Клик</kbd> точка пути</p>
+      <p><kbd>Enter</kbd> замкнуть · <kbd>Esc</kbd> закончить</p>
+      <p><kbd>Shift</kbd>+<kbd>клик</kbd> стереть линию</p>
+      <p><kbd>[</kbd> <kbd>]</kbd> / <kbd>Shift</kbd>+<kbd>колесо</kbd> прилипание</p>
+    </div>
+    <div><h3>Вид</h3>
+      <p><kbd>R</kbd> сброс камеры</p>
+      <p><kbd>W</kbd> сетка</p>
+      <p><kbd>H</kbd> сегменты / heatmap</p>
+      <p><kbd>I</kbd> статистика</p>
+      <p><kbd>?</kbd> эта подсказка</p>
+    </div>
+  </div>
 </div>
+<div id="tipbox"></div>
 <canvas id="gizmo" width="120" height="120" title="Клик по точке: вид с этой стороны. Углы и рёбра куба дают виды под 45°."></canvas>
 <div id="drop">Отпусти файл</div>
 <div id="toast"></div>
@@ -1001,7 +1063,9 @@ function parse3MF(buf){
 /* ================= app ================= */
 const $=id=>document.getElementById(id);
 const PALETTE_DEF=['#e5484d','#3b82f6','#22c55e','#eab308','#a855f7','#f97316'];
-const PALETTE=[...PALETTE_DEF];
+let PALETTE_USER=[...PALETTE_DEF];
+try{const s=JSON.parse(localStorage.getItem('seamster_palette')||'null');if(Array.isArray(s)&&s.length===6&&s.every(h=>/^#[0-9a-fA-F]{6}$/.test(h)))PALETTE_USER=s;}catch(_){}
+const PALETTE=[...PALETTE_USER];
 const palRGB=[];
 const hexRGB=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
 function syncPal(){palRGB.length=0;for(const h of PALETTE)palRGB.push(hexRGB(h));}
@@ -1043,20 +1107,29 @@ const P=()=>({dihedral:{cap:+$('dh-cap').value},curvature:{smooth:+$('cv-sm').va
 
 // ---- palette
 for(let i=0;i<PALETTE.length;i++){
-  const b=document.createElement('button');b.style.background=PALETTE[i];b.title='Цвет '+(i+1)+' (клавиша '+(i+1)+'; двойной клик: сменить цвет)';b.textContent=i+1;b.style.color='#000';b.style.fontWeight='700';
+  const b=document.createElement('button');b.style.background=PALETTE[i];b.dataset.tip='Цвет '+(i+1)+'. Клавиша '+(i+1)+'. Двойной клик: изменить цвет.';b.textContent=i+1;b.style.color='#000';b.style.fontWeight='700';
   b.onclick=()=>setActive(i);
-  b.ondblclick=()=>{const c=document.createElement('input');c.type='color';c.value=PALETTE[i];c.oninput=()=>{PALETTE[i]=c.value;syncPal();b.style.background=c.value;const [r,g,bb]=palRGB[i];b.style.color=(0.2126*r+0.7152*g+0.0722*bb)<0.35?'#fff':'#000';S.exKey='';rebuildSeedMarkers();refreshVisual();};c.click();};
+  b.ondblclick=()=>{setActive(i);$('pal-pick').click();};
   $('sw').appendChild(b);
 }
 function applyPalette(){
   const use=$('pal-fil').checked&&S.filColors;
-  for(let i=0;i<PALETTE.length;i++){const h=use&&S.filColors[i]?String(S.filColors[i]).slice(0,7):PALETTE_DEF[i];PALETTE[i]=/^#[0-9a-fA-F]{6}$/.test(h)?h:PALETTE_DEF[i];}
+  for(let i=0;i<PALETTE.length;i++){const h=use&&S.filColors[i]?String(S.filColors[i]).slice(0,7):PALETTE_USER[i];PALETTE[i]=/^#[0-9a-fA-F]{6}$/.test(h)?h:PALETTE_USER[i];}
+  if($('pal-pick'))$('pal-pick').value=PALETTE[S.active||0];
   syncPal();
   [...$('sw').children].forEach((b,i)=>{b.style.background=PALETTE[i];const [r,g,bb]=palRGB[i];b.style.color=(0.2126*r+0.7152*g+0.0722*bb)<0.35?'#fff':'#000';});
   S.exKey='';rebuildSeedMarkers();refreshVisual();
 }
-function setActive(i){S.active=i;[...$('sw').children].forEach((c,j)=>c.classList.toggle('on',j===i));}
+function setActive(i){S.active=i;[...$('sw').children].forEach((c,j)=>c.classList.toggle('on',j===i));$('pal-pick').value=PALETTE[i];}
 setActive(0);
+$('pal-pick').addEventListener('input',e=>{
+  // editing a colour while filament colours are shown would be overwritten; switch to own palette
+  if($('pal-fil').checked)$('pal-fil').checked=false;
+  PALETTE_USER[S.active]=e.target.value;
+  try{localStorage.setItem('seamster_palette',JSON.stringify(PALETTE_USER));}catch(_){}
+  applyPalette();
+});
+$('pal-reset').onclick=()=>{PALETTE_USER=[...PALETTE_DEF];try{localStorage.removeItem('seamster_palette');}catch(_){}applyPalette();toast('Цвета сброшены');};
 
 // ---- loading
 async function loadSoup(soup,name,tpl){
@@ -1168,8 +1241,8 @@ function bedCenter(){
 }
 function renderTplBox(){
   const b=$('tplbox'),m=S.tplModel;
-  if(m){b.className='tplbox';const bc=bedCenter();b.innerHTML=`Шаблон Bambu: ${escXml(m.from)}. Версия ${escXml(m.version||'?')}, слотов филамента ${m.nfil}, центр стола ${bc.cx}×${bc.cy} мм.`;}
-  else{b.className='tplbox warn';b.innerHTML='Шаблона Bambu нет. Без него Bambu Studio пишет «old version, geometry only» и <b>может не прочитать цвета</b>. Выбери любой 3MF, сохранённый в Bambu Studio (один раз, запомнится в браузере). Модель встанет в центр 128×128 мм (не проверено на твоём принтере).';}
+  if(m){b.className='tplbox';const bc=bedCenter();b.innerHTML=`✓ Шаблон Bambu ${escXml(m.version||'?')}`;b.dataset.tip=`Источник: ${m.from}. Слотов филамента: ${m.nfil}. Центр стола: ${bc.cx}×${bc.cy} мм.`;}
+  else{b.className='tplbox warn';b.innerHTML='⚠ Нет шаблона Bambu: цвета могут не прочитаться.';b.dataset.tip='Без шаблона Bambu Studio пишет «old version, geometry only». Нажми «Шаблон Bambu…» и выбери любой 3MF, сохранённый в Bambu Studio: один раз, запомнится в браузере. Без шаблона модель ставится в центр 128×128 мм.';}
 }
 $('tpl-btn').onclick=()=>$('tpl-file').click();
 $('tpl-file').addEventListener('change',async e=>{
@@ -1387,7 +1460,7 @@ addEventListener('keydown',e=>{
   else if(k==='c')freezeColor(S.active);
   else if(k==='u')unfreezeAll();
   else if(k==='i'){const s=$('hud-stats');s.style.display=s.style.display==='block'?'none':'block';}
-  else if(k==='?'||k==='/'){const s=$('hud-keys');s.style.display=s.style.display==='none'?'block':'none';}
+  else if(k==='?'||k==='/')toggleKeys();
 });
 
 /* ================= live-wire cut tool ================= */
@@ -1880,10 +1953,30 @@ function exportOBJ(){
 $('ex-3mf').onclick=export3MF;$('ex-obj').onclick=exportOBJ;
 for(const id of ['md-push','md-depth','md-max'])$(id).addEventListener('input',()=>{});
 
+// ---- hotkeys panel
+function toggleKeys(){const s=$('hud-keys'),on=s.style.display==='none';s.style.display=on?'block':'none';$('keys-btn').classList.toggle('on',on);}
+$('keys-btn').onclick=toggleKeys;
+// ---- collapsible viewport panels (click the title)
+document.querySelectorAll('#hud-display>h3,#hud-rot>h3').forEach(h=>{h.style.cursor='pointer';h.dataset.tip='Свернуть / развернуть';h.onclick=()=>{const p=h.parentElement,c=p.classList.toggle('collapsed');[...p.children].forEach(x=>{if(x!==h)x.style.display=c?'none':'';});h.textContent=h.textContent.replace(/^[▸▾] /,'');h.textContent=(c?'▸ ':'▾ ')+h.textContent;};h.textContent='▾ '+h.textContent;});
+// ---- tooltips: one floating box instead of slow native titles
+document.querySelectorAll('[title]').forEach(el=>{if(el.id!=='gizmo'){el.dataset.tip=el.getAttribute('title');el.removeAttribute('title');}});
+{
+  const box=$('tipbox');let cur=null,tm=null;
+  const place=(el)=>{const r=el.getBoundingClientRect();box.style.left='0px';box.style.top='0px';const bw=box.offsetWidth,bh=box.offsetHeight;
+    let x=r.left,y=r.bottom+6;if(x+bw>innerWidth-8)x=innerWidth-8-bw;if(y+bh>innerHeight-8)y=r.top-bh-6;box.style.left=Math.max(8,x)+'px';box.style.top=Math.max(8,y)+'px';};
+  document.addEventListener('mouseover',e=>{
+    const el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el===cur)return;cur=el;clearTimeout(tm);box.style.opacity=0;
+    if(!el)return;
+    tm=setTimeout(()=>{box.textContent=el.dataset.tip;place(el);box.style.opacity=1;},350);
+  });
+  document.addEventListener('mousedown',()=>{clearTimeout(tm);box.style.opacity=0;});
+}
+
 // debug hook for automated tests
 $('e-open').onclick=pickAndOpen;$('e-fig').onclick=()=>$('t-fig').click();
 $('pal-fil').addEventListener('change',applyPalette);
-loadSavedTemplate();renderTplBox();updateButtons();
+applyPalette();loadSavedTemplate();renderTplBox();updateButtons();
 window.__seedsChanged=seedsChanged;window.__S=S;window.__V3=THREE.Vector3;window.__cam=camera;window.__ctl=controls;window.__loadFig=()=>loadSoup(makeFigurineSoup(),'test: фигурка');
 </script>
 </body>
