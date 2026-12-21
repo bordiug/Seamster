@@ -40,7 +40,7 @@ function weldSoup(soup){
     remap[i]=found;
   }
   const minArea2=1e-14*diag*diag;
-  const idxTmp=new Uint32Array(F0*3);
+  const idxTmp=new Uint32Array(F0*3),fmap=new Int32Array(F0).fill(-1);
   let F=0;
   for(let f=0;f<F0;f++){
     const a=remap[3*f],b=remap[3*f+1],c=remap[3*f+2];
@@ -49,7 +49,7 @@ function weldSoup(soup){
     const vx=upos[c*3]-upos[a*3],vy=upos[c*3+1]-upos[a*3+1],vz=upos[c*3+2]-upos[a*3+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     if(Math.hypot(nx,ny,nz)<=minArea2)continue;
-    idxTmp[3*F]=a;idxTmp[3*F+1]=b;idxTmp[3*F+2]=c;F++;
+    idxTmp[3*F]=a;idxTmp[3*F+1]=b;idxTmp[3*F+2]=c;fmap[f]=F;F++;
   }
   const idx=idxTmp.slice(0,F*3);
   // signed volume -> orient outward
@@ -72,7 +72,7 @@ function weldSoup(soup){
   for(let v=0;v<U;v++){
     pos[3*v]=(upos[3*v]-cx)*s;pos[3*v+1]=(upos[3*v+1]-cy)*s;pos[3*v+2]=(upos[3*v+2]-cz)*s;
   }
-  return {pos,idx,flipped,scale:diag,center:[cx,cy,cz],droppedFaces:F0-F};
+  return {pos,idx,flipped,scale:diag,center:[cx,cy,cz],droppedFaces:F0-F,fmap};
 }
 
 /* ---------- topology ---------- */
@@ -105,7 +105,7 @@ function buildTopology(pos,idx){
   const ea=new Int32Array(F*3),eb=new Int32Array(F*3),ef0=new Int32Array(F*3).fill(-1),ef1=new Int32Array(F*3).fill(-1);
   const ek0=new Int8Array(F*3),ek1=new Int8Array(F*3);
   const faceEdge=new Int32Array(F*3),nbr=new Int32Array(F*3).fill(-1),nbrE=new Int32Array(F*3).fill(-1);
-  let E=0;
+  let E=0;const badNM=[],badOri=[];
   for(let f=0;f<F;f++){
     for(let k=0;k<3;k++){
       const a=idx[3*f+k],b=idx[3*f+(k+1)%3];
@@ -123,7 +123,10 @@ function buildTopology(pos,idx){
         faceEdge[3*f+k]=e;
       }else{
         faceEdge[3*f+k]=e;
-        if(ef1[e]<0){
+        if(ef1[e]>=0){badNM.push(e);}
+        else{
+          // the second face must run the shared edge in the opposite direction, otherwise one face is flipped
+          const g0=ef0[e];if(idx[3*g0+ek0[e]]===a)badOri.push(e);
           ef1[e]=f;ek1[e]=k;
           const g=ef0[e];
           nbr[3*f+k]=g;nbrE[3*f+k]=e;
@@ -146,7 +149,7 @@ function buildTopology(pos,idx){
   const fill=vstart.slice(0,V);
   const vlist=new Int32Array(vstart[V]),vedge=new Int32Array(vstart[V]);
   for(let e=0;e<E;e++){let p=fill[eaE[e]]++;vlist[p]=ebE[e];vedge[p]=e;p=fill[ebE[e]]++;vlist[p]=eaE[e];vedge[p]=e;}
-  return {V,F,E,pos,idx,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge};
+  return {V,F,E,pos,idx,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge,badNM:[...new Set(badNM)],badOri};
 }
 
 /* ---------- helpers ---------- */

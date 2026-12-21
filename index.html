@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Seamster — v0.10</title>
+<title>Seamster — v0.11</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   :root{--bg:#16181d;--panel:#1e2128;--line:#2e333d;--txt:#d8dce4;--dim:#8b93a3;--acc:#5aa2ff}
@@ -100,6 +100,10 @@
   .kgrid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 22px}
   .kgrid h3{margin:0 0 4px}
   .kgrid p{margin:3px 0;white-space:nowrap}
+  #meshwarn{position:fixed;left:calc(340px + (100vw - 340px)/2);top:14px;transform:translateX(-50%);z-index:20;background:#4a1010f2;border:2px solid #ff4d4d;border-radius:12px;padding:14px 18px;max-width:560px;color:#ffe3e3;font-size:13.5px;box-shadow:0 8px 30px #000a}
+  #meshwarn .mw-t{font-size:20px;font-weight:700;color:#fff;margin-bottom:6px}
+  #meshwarn ul{margin:6px 0 8px 18px;padding:0}
+  #meshwarn button{background:#6b1a1a;border-color:#ff7a7a}
 </style>
 <script type="importmap">
 {"imports":{
@@ -111,13 +115,16 @@
 </head>
 <body>
 <div id="side">
-  <div class="brand"><h1>Seamster <small>v0.10</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="Инструкция на GitHub">?</a></div>
+  <div class="brand"><h1>Seamster <small>v0.11</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="Инструкция на GitHub">?</a></div>
 
   <details class="sec" open><summary>Модель</summary>
   <div class="row">
     <button id="open-btn" class="pri" data-tip="STL, OBJ или 3MF. Можно просто перетащить файл на окно.">Открыть…</button>
-    <input id="file" type="file" accept=".stl,.obj,.3mf" hidden>
+    <input id="file" type="file" accept=".stl,.obj,.3mf,.seamster" hidden>
     <button id="reload" data-tip="Сбросить всё (семена, линии, заморозку) и прочитать модель заново. В Chrome файл перечитывается с диска, если открыт кнопкой «Открыть».">⟲ Перезагрузить</button>
+  </div>
+  <div class="row">
+    <button id="ss-save" data-tip="Сохранить всю работу в один файл .seamster: модель, семена, линии, заморозку, поворот, цвета, шаблон Bambu и настройки. Открывается кнопкой «Открыть…».">💾 Сохранить сессию</button>
   </div>
   <div class="row small"><span class="hint">Тест:</span><button id="t-fig">фигурка</button><button id="t-rock">камень</button></div>
   </details>
@@ -149,7 +156,8 @@
     <div class="row">
       <button id="fc-col" data-tip="Грани активного цвета остаются как есть: семена и «Сила границ» их больше не меняют, кисть их не перекрашивает.">❄ Цвет <kbd>C</kbd></button>
       <button id="fc-all" data-tip="Заморозить все уже раскрашенные грани">❄ Всё</button>
-      <button id="fc-off" data-tip="Снять заморозку со всех граней">Разморозить <kbd>U</kbd></button>
+      <button id="fc-off" data-tip="Снять заморозку с активного цвета. Если на его частях нет семян, программа сама поставит по семени в середину каждой части. Отмена: Z.">☀ Цвет <kbd>U</kbd></button>
+      <button id="fc-offall" data-tip="Снять заморозку со всех цветов (Shift+U). Отмена: Z.">☀ Всё</button>
     </div>
     <div class="row">
       <button id="fz-all" data-tip="Границы между цветами превращаются в жёлтые линии разреза. Их можно стереть (Shift+клик в режиме разреза) или достроить.">Швы → линии <kbd>F</kbd></button>
@@ -252,7 +260,8 @@
       <p><kbd>Клик</kbd> поставить семя</p>
       <p><kbd>Shift</kbd>+<kbd>клик</kbd> удалить семя</p>
       <p><kbd>Пробел</kbd>+<kbd>тянуть</kbd> вращать в кисти</p>
-      <p><kbd>C</kbd> заморозить цвет · <kbd>U</kbd> разморозить</p>
+      <p><kbd>C</kbd> заморозить цвет · <kbd>U</kbd> разморозить цвет</p>
+      <p><kbd>Shift</kbd>+<kbd>U</kbd> разморозить всё</p>
       <p><kbd>F</kbd> швы → линии</p>
     </div>
     <div><h3>Разрез</h3>
@@ -273,6 +282,7 @@
 </div>
 <div id="tipbox"></div>
 <canvas id="gizmo" width="120" height="120"></canvas>
+<div id="meshwarn" style="display:none"><div class="mw-t">⚠ Модель не watertight</div><div id="mw-body"></div><div class="row"><label><input type="checkbox" id="mw-show" checked> показать проблемные рёбра красным</label><button id="mw-close">Понятно, скрыть</button></div></div>
 <div id="drop">Отпусти файл</div>
 <div id="toast"></div>
 <div id="empty"><b>Seamster</b><div class="hint" style="margin-top:6px">Перетащи STL / OBJ / 3MF на окно или выбери файл.</div><div class="row"><button id="e-open">Открыть файл</button><button id="e-fig">Тестовая фигурка</button></div></div>
@@ -324,7 +334,7 @@ function weldSoup(soup){
     remap[i]=found;
   }
   const minArea2=1e-14*diag*diag;
-  const idxTmp=new Uint32Array(F0*3);
+  const idxTmp=new Uint32Array(F0*3),fmap=new Int32Array(F0).fill(-1);
   let F=0;
   for(let f=0;f<F0;f++){
     const a=remap[3*f],b=remap[3*f+1],c=remap[3*f+2];
@@ -333,7 +343,7 @@ function weldSoup(soup){
     const vx=upos[c*3]-upos[a*3],vy=upos[c*3+1]-upos[a*3+1],vz=upos[c*3+2]-upos[a*3+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     if(Math.hypot(nx,ny,nz)<=minArea2)continue;
-    idxTmp[3*F]=a;idxTmp[3*F+1]=b;idxTmp[3*F+2]=c;F++;
+    idxTmp[3*F]=a;idxTmp[3*F+1]=b;idxTmp[3*F+2]=c;fmap[f]=F;F++;
   }
   const idx=idxTmp.slice(0,F*3);
   // signed volume -> orient outward
@@ -356,7 +366,7 @@ function weldSoup(soup){
   for(let v=0;v<U;v++){
     pos[3*v]=(upos[3*v]-cx)*s;pos[3*v+1]=(upos[3*v+1]-cy)*s;pos[3*v+2]=(upos[3*v+2]-cz)*s;
   }
-  return {pos,idx,flipped,scale:diag,center:[cx,cy,cz],droppedFaces:F0-F};
+  return {pos,idx,flipped,scale:diag,center:[cx,cy,cz],droppedFaces:F0-F,fmap};
 }
 
 /* ---------- topology ---------- */
@@ -389,7 +399,7 @@ function buildTopology(pos,idx){
   const ea=new Int32Array(F*3),eb=new Int32Array(F*3),ef0=new Int32Array(F*3).fill(-1),ef1=new Int32Array(F*3).fill(-1);
   const ek0=new Int8Array(F*3),ek1=new Int8Array(F*3);
   const faceEdge=new Int32Array(F*3),nbr=new Int32Array(F*3).fill(-1),nbrE=new Int32Array(F*3).fill(-1);
-  let E=0;
+  let E=0;const badNM=[],badOri=[];
   for(let f=0;f<F;f++){
     for(let k=0;k<3;k++){
       const a=idx[3*f+k],b=idx[3*f+(k+1)%3];
@@ -407,7 +417,10 @@ function buildTopology(pos,idx){
         faceEdge[3*f+k]=e;
       }else{
         faceEdge[3*f+k]=e;
-        if(ef1[e]<0){
+        if(ef1[e]>=0){badNM.push(e);}
+        else{
+          // the second face must run the shared edge in the opposite direction, otherwise one face is flipped
+          const g0=ef0[e];if(idx[3*g0+ek0[e]]===a)badOri.push(e);
           ef1[e]=f;ek1[e]=k;
           const g=ef0[e];
           nbr[3*f+k]=g;nbrE[3*f+k]=e;
@@ -430,7 +443,7 @@ function buildTopology(pos,idx){
   const fill=vstart.slice(0,V);
   const vlist=new Int32Array(vstart[V]),vedge=new Int32Array(vstart[V]);
   for(let e=0;e<E;e++){let p=fill[eaE[e]]++;vlist[p]=ebE[e];vedge[p]=e;p=fill[ebE[e]]++;vlist[p]=eaE[e];vedge[p]=e;}
-  return {V,F,E,pos,idx,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge};
+  return {V,F,E,pos,idx,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge,badNM:[...new Set(badNM)],badOri};
 }
 
 /* ---------- helpers ---------- */
@@ -1045,8 +1058,13 @@ function parseModelXml(text){
       const vs=me.getElementsByTagName('vertex'),verts=new Float32Array(vs.length*3);
       for(let i=0;i<vs.length;i++){verts[3*i]=+vs[i].getAttribute('x');verts[3*i+1]=+vs[i].getAttribute('y');verts[3*i+2]=+vs[i].getAttribute('z');}
       const ts=me.getElementsByTagName('triangle'),tris=new Uint32Array(ts.length*3);
-      for(let i=0;i<ts.length;i++){tris[3*i]=+ts[i].getAttribute('v1');tris[3*i+1]=+ts[i].getAttribute('v2');tris[3*i+2]=+ts[i].getAttribute('v3');}
-      rec.mesh={verts,tris};
+      let paint=null;
+      for(let i=0;i<ts.length;i++){
+        tris[3*i]=+ts[i].getAttribute('v1');tris[3*i+1]=+ts[i].getAttribute('v2');tris[3*i+2]=+ts[i].getAttribute('v3');
+        const pc=ts[i].getAttribute('paint_color');
+        if(pc){if(!paint)paint=new Uint8Array(ts.length).fill(255);paint[i]=paintLabel(pc);}
+      }
+      rec.mesh={verts,tris,paint};
     }
     for(const c of o.getElementsByTagName('component'))
       rec.components.push({objectid:c.getAttribute('objectid'),path:c.getAttribute('p:path')||c.getAttribute('path'),t:parseT(c.getAttribute('transform'))});
@@ -1056,11 +1074,14 @@ function parseModelXml(text){
   for(const it of doc.getElementsByTagName('item'))items.push({objectid:it.getAttribute('objectid'),t:parseT(it.getAttribute('transform'))});
   return {objects,items,unit};
 }
-let lastTpl=null,lastSlice=null;
+let lastTpl=null,lastSlice=null,lastPaint=null;
+// Whole-triangle Bambu codes only (filaments 1-6). Longer codes = triangle split by the slicer brush: not read (254).
+const PAINT_IMPORT={'4':0,'8':1,'0C':2,'1C':3,'2C':4,'3C':5};
+function paintLabel(pc){const l=PAINT_IMPORT[pc.trim().toUpperCase()];return l===undefined?254:l;}
 const UNIT_MM={micron:0.001,millimeter:1,centimeter:10,meter:1000,inch:25.4,foot:304.8};
 function parse3MF(buf){
   const files=unzipSync(new Uint8Array(buf));
-  lastTpl=files['Metadata/project_settings.config']||null;lastSlice=files['Metadata/slice_info.config']||null;
+  lastTpl=files['Metadata/project_settings.config']||null;lastSlice=files['Metadata/slice_info.config']||null;lastPaint=null;
   const names=Object.keys(files);
   const rootName=names.find(n=>n.toLowerCase()==='3d/3dmodel.model')||names.find(n=>n.toLowerCase().endsWith('.model'));
   if(!rootName)throw new Error('3MF: нет .model файла');
@@ -1073,7 +1094,12 @@ function parse3MF(buf){
     return docs[key];
   };
   const root=getDoc(rootName);
-  const chunks=[];let total=0;
+  // Bambu/Orca: modifier, negative and support parts are listed in model_settings.config; they are not model geometry
+  const skip=new Set();
+  const ms=files['Metadata/model_settings.config'];
+  if(ms){try{const d=new DOMParser().parseFromString(strFromU8(ms),'application/xml');
+    for(const p of d.getElementsByTagName('part')){const st=p.getAttribute('subtype');if(st&&st!=='normal_part')skip.add(p.getAttribute('id'));}}catch(_){}}
+  const chunks=[],pchunks=[];let total=0,anyPaint=false;
   const emit=(doc,id,M,depth)=>{
     if(depth>8)return;
     const o=doc.objects.get(id);if(!o)return;
@@ -1086,8 +1112,12 @@ function parse3MF(buf){
         out[3*i+2]=x*M[2]+y*M[6]+z*M[10]+M[14];
       }
       chunks.push(out);total+=out.length;
+      // unpainted triangles print with filament 1 in Bambu, so they come back as colour 1
+      const pl=new Uint8Array(tris.length/3);if(o.mesh.paint){anyPaint=true;for(let i=0;i<pl.length;i++)pl[i]=o.mesh.paint[i]===255?0:o.mesh.paint[i];}
+      pchunks.push(pl);
     }
     for(const c of o.components){
+      if(skip.has(c.objectid))continue;
       const d2=c.path?getDoc(c.path):doc;if(!d2)continue;
       emit(d2,c.objectid,mul4(c.t,M),depth+1);
     }
@@ -1097,6 +1127,7 @@ function parse3MF(buf){
   if(!total)throw new Error('3MF: в файле нет мешей');
   const soup=new Float32Array(total);let off=0;
   for(const c of chunks){soup.set(c,off);off+=c.length;}
+  if(anyPaint){lastPaint=new Uint8Array(total/9);let o2=0;for(const p of pchunks){lastPaint.set(p,o2);o2+=p.length;}}
   const uf=UNIT_MM[root.unit]||1;
   if(uf!==1)for(let i=0;i<soup.length;i++)soup[i]*=uf;
   return soup;
@@ -1182,7 +1213,7 @@ $('pal-pick').addEventListener('input',e=>{
 $('pal-reset').onclick=()=>{PALETTE_USER=[...PALETTE_DEF];try{localStorage.removeItem('seamster_palette');}catch(_){}applyPalette();toast('Цвета сброшены');};
 
 // ---- loading
-async function loadSoup(soup,name,tpl){
+async function loadSoup(soup,name,tpl,paint){
   S.serial++;setBar(null);
   log('Загрузка '+name+'…');await nextFrame();
   const t0=performance.now();
@@ -1203,10 +1234,18 @@ async function loadSoup(soup,name,tpl){
     `открытых рёбер: ${open}${open?'  (сетка не замкнута!)':''}  Эйлер: ${topo.V-topo.E+topo.F}\n`+
     (w.flipped?'нормали были внутрь — перевёрнуты\n':'')+(w.droppedFaces?`отброшено вырожденных граней: ${w.droppedFaces}\n`:'')+
     `загрузка: weld ${S.loadMs.weld.toFixed(0)} мс, topo ${S.loadMs.topo.toFixed(0)} мс, BVH ${S.loadMs.bvh.toFixed(0)} мс`;
+  S.lockHist=[];
+  if(paint){
+    let skipped=0,n=0;
+    for(let i=0;i<paint.length;i++){const f=w.fmap[i];if(f<0)continue;const l=paint[i];if(l===254){skipped++;continue;}S.locked[f]=l;n++;}
+    S.lockedN=n;S.importNote=`Раскраска из 3MF загружена и заморожена (${n.toLocaleString()} треугольников).`+(skipped?` Пропущено ${skipped.toLocaleString()}: они поделены кистью в слайсере, докрась их семенами.`:'');
+  }else S.importNote='';
+  meshCheck(topo);
   syncRotUI();applyRotation();$('ex-name').value=baseName()+'_painted';
   resetView();
   rebuildWire();S.wallCount=0;S.wallVerts=[];rebuildSeedMarkers();rebuildCutMarkers();clearPreview();
   await computeMetric();
+  if(S.importNote)toast(S.importNote,7000);
 }
 function buildDisplay(topo){
   const {F,idx,pos,vn}=topo;
@@ -1230,17 +1269,18 @@ async function openFile(file,handle){
 }
 async function loadBuf(buf,name){
   const ext=name.split('.').pop().toLowerCase();
-  let soup;lastTpl=null;lastSlice=null;
+  if(ext==='seamster')return loadSession(buf);
+  let soup;lastTpl=null;lastSlice=null;lastPaint=null;
   if(ext==='stl')soup=parseSTL(buf);
   else if(ext==='obj')soup=parseOBJ(new TextDecoder().decode(buf));
   else if(ext==='3mf')soup=parse3MF(buf);
   else throw new Error('Формат .'+ext+' не поддерживается');
-  await loadSoup(soup,name,ext==='3mf'&&lastTpl?{settings:lastTpl,slice:lastSlice}:null);
+  await loadSoup(soup,name,ext==='3mf'&&lastTpl?{settings:lastTpl,slice:lastSlice}:null,ext==='3mf'?lastPaint:null);
 }
 async function pickAndOpen(){
   if(window.showOpenFilePicker){
     try{
-      const [h]=await showOpenFilePicker({types:[{description:'3D модели',accept:{'application/octet-stream':['.stl','.obj','.3mf']}}]});
+      const [h]=await showOpenFilePicker({types:[{description:'3D модели',accept:{'application/octet-stream':['.stl','.obj','.3mf','.seamster']}}]});
       return openFile(await h.getFile(),h);
     }catch(e){if(e&&e.name==='AbortError')return;console.warn('showOpenFilePicker:',e);}
   }
@@ -1441,6 +1481,7 @@ function rebuildSeedMarkers(){
 function seedsChanged(){rebuildSeedMarkers();runSeg();refreshVisual();}
 let strokeId=0,seedBackup=null,cutBackup=null;
 function undoSeed(){
+  if(undoLock())return;
   if(!S.seeds.length){if(seedBackup){S.seeds=seedBackup;seedBackup=null;toast('Семена восстановлены');seedsChanged();}return;}
   const st=S.seeds[S.seeds.length-1].stroke;
   if(st)while(S.seeds.length&&S.seeds[S.seeds.length-1].stroke===st)S.seeds.pop();else S.seeds.pop();
@@ -1526,7 +1567,7 @@ addEventListener('keydown',e=>{
   else if(k==='h')setMode(S.mode==='seg'?'heat':'seg');
   else if(k==='v')toggleSeeds();
   else if(k==='c')freezeColor(S.active);
-  else if(k==='u')unfreezeAll();
+  else if(k==='u')unfreeze(e.shiftKey?-1:S.active);
   else if(k==='i'){const s=$('hud-stats');s.style.display=s.style.display==='block'?'none':'block';}
   else if(k==='?'||k==='/')toggleKeys();
 });
@@ -1546,7 +1587,7 @@ function cutField(){
 }
 const pathFor=(a,b)=>shortestEdgePath(S.topo,cutField(),a,b,getK(),+$('cut-s').value);
 let toastTimer=null;
-function toast(msg){const el=$('toast');el.textContent=msg;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1100);}
+function toast(msg,ms){const el=$('toast');el.textContent=msg;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,ms||Math.max(1100,msg.length*45));}
 function ensureVMax(){if(!S.vMax&&S.res)S.vMax=vertexMaxCavity(S.topo,S.res.eN);return S.vMax;}
 function rebuildWalls(){
   const t=S.topo;if(!t)return;
@@ -1672,7 +1713,7 @@ $('fz-col').onclick=()=>freezeSeams(S.active);
 function updateButtons(){
   const lab=!!S.labels,cur=!!S.cur;
   for(const id of ['ex-3mf','ex-obj','fz-all','fz-col','fc-col','fc-all'])$(id).disabled=!lab;
-  $('fc-off').disabled=!S.lockedN;$('reload').disabled=!S.src;
+  $('fc-off').disabled=!S.lockedN;$('fc-offall').disabled=!S.lockedN;$('ss-save').disabled=!S.topo;$('reload').disabled=!S.src;
   $('cut-close').disabled=!(cur&&S.cur.pts.length>=3);$('cut-end').disabled=!cur;
   $('cut-undo').disabled=!(cur||S.cuts.length||cutBackup);$('cut-clear').disabled=!S.cuts.length&&!cur;
   $('undo').disabled=!(S.seeds.length||seedBackup);$('clear').disabled=!S.seeds.length;
@@ -1724,13 +1765,95 @@ addEventListener('keydown',e=>{
 });
 
 
+/* ================= session (.seamster = zip: session.json + model + frozen faces + template) ================= */
+const SESSION_SLIDERS=['dh-cap','cv-sm','lam','smooth','cut-k','cut-s','cut-snap','cut-er','md-push','md-depth','md-max'];
+async function saveSession(){
+  if(!S.topo){toast('Нечего сохранять');return;}
+  const test=S.src?null:(/фигурка/.test(S.name)?'fig':/камень/.test(S.name)?'rock':null);
+  if(!S.src&&!test){toast('Модель не из файла: сохранить нельзя');return;}
+  const fname=(baseName().replace(/_painted$/,'')||'model')+'.seamster';
+  const handle=await askSaveHandle(fname,'Сессия Seamster','application/zip','.seamster');
+  if(handle==='abort')return;
+  const sliders={};for(const id of SESSION_SLIDERS)sliders[id]=$(id).value;
+  const js={app:'Seamster',format:1,name:S.name,model:S.src?S.src.name:null,test,
+    F:S.topo.F,V:S.topo.V,E:S.topo.E,seeds:S.seeds.map(s=>({face:s.face,label:s.label,stroke:s.stroke||0})),
+    cuts:S.cuts.map(c=>({pts:c.pts,segs:c.segs,closed:!!c.closed,grp:c.grp||0})),
+    rot:S.rot,palette:PALETTE_USER,codes:S.codes,modif:S.modif,metric:S.metric,sliders,exName:$('ex-name').value};
+  const files={'session.json':strToU8(JSON.stringify(js)),'locked.bin':S.locked};
+  if(S.src)files['model/'+S.src.name]=new Uint8Array(S.src.buf);
+  if(S.tplModel){files['template/project_settings.config']=S.tplModel.settings;if(S.tplModel.slice)files['template/slice_info.config']=S.tplModel.slice;}
+  const zip=zipSync(files,{level:6});
+  await saveOut(handle,fname,zip,'application/zip');
+  toast('Сессия сохранена: '+(zip.length/1e6).toFixed(1)+' МБ');
+}
+async function loadSession(buf){
+  const files=unzipSync(new Uint8Array(buf));
+  if(!files['session.json'])throw new Error('это не файл сессии Seamster');
+  const js=JSON.parse(strFromU8(files['session.json']));
+  // settings first: the cavity metric is computed during the model load
+  for(const [id,v] of Object.entries(js.sliders||{})){const el=$(id);if(el){el.value=v;el.dispatchEvent(new Event('input'));}}
+  if(js.metric){const r=document.querySelector(`input[name=m][value="${js.metric}"]`);if(r){r.checked=true;S.metric=js.metric;for(const k of ['dihedral','curvature'])$('p-'+k).style.display=k===S.metric?'':'none';}}
+  if(Array.isArray(js.palette)&&js.palette.length===6){PALETTE_USER=js.palette;try{localStorage.setItem('seamster_palette',JSON.stringify(PALETTE_USER));}catch(_){}applyPalette();}
+  let soup;lastTpl=null;lastSlice=null;lastPaint=null;
+  if(js.test){soup=js.test==='rock'?makeRockSoup():makeFigurineSoup();S.src=null;}
+  else{
+    const key=Object.keys(files).find(k=>k.startsWith('model/'));if(!key)throw new Error('в сессии нет модели');
+    const mb=files[key],mname=key.slice(6),ext=mname.split('.').pop().toLowerCase(),ab=mb.buffer.slice(mb.byteOffset,mb.byteOffset+mb.byteLength);
+    soup=ext==='stl'?parseSTL(ab):ext==='obj'?parseOBJ(new TextDecoder().decode(ab)):parse3MF(ab);
+    S.src={name:mname,buf:ab,handle:null};
+  }
+  await loadSoup(soup,js.name||'session',null,null);
+  const t=S.topo;
+  if(t.F!==js.F||t.V!==js.V||t.E!==js.E){toast('Сессия не подходит к модели (другое число граней). Загружена только модель',6000);return;}
+  if(files['locked.bin']&&files['locked.bin'].length===t.F){S.locked=new Uint8Array(files['locked.bin']);countLocked();}
+  S.seeds=(js.seeds||[]).filter(s=>s.face<t.F).map(s=>s.stroke?s:{face:s.face,label:s.label});
+  strokeId=Math.max(strokeId,...S.seeds.map(s=>s.stroke||0));
+  S.cuts=(js.cuts||[]).map(c=>({pts:c.pts,segs:c.segs,closed:c.closed,grp:c.grp||undefined}));
+  freezeGrp=Math.max(freezeGrp,...S.cuts.map(c=>c.grp||0));
+  if(js.rot){S.rot={x:+js.rot.x||0,y:+js.rot.y||0,z:+js.rot.z||0};syncRotUI();applyRotation();}
+  S.codes=js.codes||{};S.modif=js.modif||{};S.exKey='';
+  if(js.exName)$('ex-name').value=js.exName;
+  const st=files['template/project_settings.config'];
+  if(st){const tp=parseTpl(st,files['template/slice_info.config']||null,'из сессии');if(tp)S.tplModel=tp;}
+  S.filColors=null;try{if(S.tplModel)S.filColors=JSON.parse(strFromU8(S.tplModel.settings)).filament_colour||null;}catch(_){}
+  $('pal-fil-row').style.display=S.filColors?'':'none';
+  renderTplBox();rebuildSeedMarkers();recutAll();
+  toast(`Сессия открыта: семян ${S.seeds.length}, линий ${S.cuts.length}`+(S.lockedN?`, заморожено ${(S.lockedN/t.F*100).toFixed(0)}%`:''),4000);
+}
+$('ss-save').onclick=saveSession;
+
+/* ================= mesh check (watertight) ================= */
+let badLines=null;
+function meshCheck(topo){
+  let open=0;for(let e=0;e<topo.E;e++)if(topo.ef1[e]<0)open++;
+  const nm=topo.badNM.length,ori=topo.badOri.length;
+  S.mesh={open,nm,ori,ok:!open&&!nm&&!ori};
+  if(badLines){mg.remove(badLines);badLines.geometry.dispose();badLines.material.dispose();badLines=null;}
+  if(S.mesh.ok){$('meshwarn').style.display='none';return;}
+  const items=[];
+  if(open)items.push(`<b>${open.toLocaleString()}</b> открытых рёбер (дыры в сетке)`);
+  if(nm)items.push(`<b>${nm.toLocaleString()}</b> non-manifold рёбер (у ребра больше двух граней)`);
+  if(ori)items.push(`<b>${ori.toLocaleString()}</b> рёбер между перевёрнутыми гранями`);
+  $('mw-body').innerHTML=`<ul>${items.map(s=>'<li>'+s+'</li>').join('')}</ul>Почини модель в Bambu Studio, сохрани и открой здесь заново, иначе раскраска может пропасть зря. Красить можно и так, но на свой риск.`;
+  $('meshwarn').style.display='block';
+  const {ea,eb,pos,ef1}=topo,arr=[];
+  const addE=e=>{const a=ea[e]*3,b=eb[e]*3;arr.push(pos[a],pos[a+1],pos[a+2],pos[b],pos[b+1],pos[b+2]);};
+  for(let e=0;e<topo.E;e++)if(ef1[e]<0)addE(e);
+  for(const e of topo.badNM)addE(e);for(const e of topo.badOri)addE(e);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(arr),3));
+  badLines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xff2020,depthTest:false,transparent:true}));
+  badLines.renderOrder=10;badLines.visible=$('mw-show').checked;mg.add(badLines);
+}
+$('mw-close').onclick=()=>{$('meshwarn').style.display='none';};
+$('mw-show').addEventListener('change',()=>{if(badLines)badLines.visible=$('mw-show').checked;});
+
 /* ================= user-facing model info ================= */
 function renderUStats(){
   const el=$('ustats');if(!S.topo){el.textContent='—';return;}
   const bb=S.bb||bakedGeom();S.bb=null;
   const rows=[['Файл',escXml(S.name||'')],['Треугольников',S.topo.F.toLocaleString()],['Вершин',S.topo.V.toLocaleString()],
     ['Размер, мм',`${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)}`],
-    ['Сетка',S.openEdges?`<b style="color:#ffb58a">дыры: ${S.openEdges} открытых рёбер</b>`:'замкнутая ✓']];
+    ['Сетка',!S.mesh||S.mesh.ok?'watertight ✓':`<b style="color:#ff8a8a">не watertight: дыр ${S.mesh.open}, non-manifold ${S.mesh.nm}, перевёрнутых ${S.mesh.ori}</b>`]];
   if(S.labels){
     const cnt=labelCounts(),tot=S.topo.F;
     const cs=cnt.map((n,i)=>n?`<span class="c"><i style="background:${PALETTE[i]}"></i>${i+1}: ${(n/tot*100).toFixed(1)}%</span>`:'').filter(Boolean).join('');
@@ -1780,20 +1903,56 @@ for(const id of ['md-push','md-depth','md-max'])$(id).addEventListener('input',s
 function updateFreezeNote(){
   const n=S.lockedN||0;$('fc-note').textContent=n?`Заморожено граней: ${n.toLocaleString()} (${(n/S.topo.F*100).toFixed(1)}%). Семена и «Сила границ» их не меняют; новые семена на них игнорируются.`:'';
 }
+function pushLock(){S.lockHist.push({locked:S.locked.slice(),n:S.lockedN,seeds:S.seeds.slice(),seedCount:null});}
+function countLocked(){let n=0;for(let f=0;f<S.topo.F;f++)if(S.locked[f]!==255)n++;S.lockedN=n;}
 function freezeColor(label){
   if(!S.labels){toast('Сначала раскрась модель семенами');return;}
-  let n=0;
-  for(let f=0;f<S.topo.F;f++){const l=S.labels[f];if(l!==255&&(label<0||l===label)){if(S.locked[f]!==l){S.locked[f]=l;}}}
-  for(let f=0;f<S.topo.F;f++)if(S.locked[f]!==255)n++;
-  S.lockedN=n;
-  toast(label<0?'Заморожено всё':'Заморожен цвет '+(label+1));
+  pushLock();
+  for(let f=0;f<S.topo.F;f++){const l=S.labels[f];if(l!==255&&(label<0||l===label))S.locked[f]=l;}
+  countLocked();S.lockHist[S.lockHist.length-1].seedCount=S.seeds.length;
+  toast(label<0?'Заморожено всё (Z отменит)':'Заморожен цвет '+(label+1)+' (Z отменит)');
   rebuildSeedMarkers();runSeg();refreshVisual();
 }
-function unfreezeAll(){
-  if(!S.lockedN){toast('Нечего размораживать');return;}
-  S.locked.fill(255);S.lockedN=0;toast('Разморожено. Цвета пересчитаны по семенам');runSeg();refreshVisual();
+// one seed in the middle of every part of the given faces that has no seed yet, so unfrozen parts keep their colour
+function autoSeedFaces(isTarget){
+  const {F,nbr,nbrE}=S.topo,comp=new Int32Array(F).fill(-1),has=new Set(S.seeds.map(s=>s.face));
+  let added=0;
+  for(let f0=0;f0<F;f0++){
+    if(comp[f0]>=0||!isTarget(f0))continue;
+    const lab=S.locked[f0],list=[f0];comp[f0]=f0;let seeded=has.has(f0);
+    for(let i=0;i<list.length;i++){const f=list[i];for(let k=0;k<3;k++){const g=nbr[3*f+k];if(g<0||comp[g]>=0||!isTarget(g)||S.locked[g]!==lab)continue;if(S.wall&&S.wall[nbrE[3*f+k]])continue;comp[g]=f0;list.push(g);if(has.has(g))seeded=true;}}
+    if(seeded||list.length<3)continue;
+    // deepest face: last one reached by a BFS that starts from the part's border
+    const inPart=new Set(list),dist=new Map(),q=[];
+    for(const f of list){for(let k=0;k<3;k++){const g=nbr[3*f+k];if(g<0||!inPart.has(g)){dist.set(f,0);q.push(f);break;}}}
+    if(!q.length){q.push(list[0]);dist.set(list[0],0);}
+    let last=q[0];
+    for(let i=0;i<q.length;i++){const f=q[i];last=f;for(let k=0;k<3;k++){const g=nbr[3*f+k];if(g>=0&&inPart.has(g)&&!dist.has(g)){dist.set(g,dist.get(f)+1);q.push(g);}}}
+    S.seeds.push({face:last,label:lab});added++;
+  }
+  return added;
 }
-$('fc-col').onclick=()=>freezeColor(S.active);$('fc-all').onclick=()=>freezeColor(-1);$('fc-off').onclick=unfreezeAll;
+function unfreeze(label){
+  if(!S.lockedN){toast('Нечего размораживать');return;}
+  const tgt=label<0?(f=>S.locked[f]!==255):(f=>S.locked[f]===label);
+  let any=false;for(let f=0;f<S.topo.F;f++)if(tgt(f)){any=true;break;}
+  if(!any){toast('Цвет '+(label+1)+' не заморожен');return;}
+  pushLock();
+  const added=autoSeedFaces(tgt);
+  for(let f=0;f<S.topo.F;f++)if(tgt(f))S.locked[f]=255;
+  countLocked();S.lockHist[S.lockHist.length-1].seedCount=S.seeds.length;
+  toast((label<0?'Разморожено всё':'Разморожен цвет '+(label+1))+(added?`. Поставлено семян: ${added}`:'')+'. Z отменит',3500);
+  rebuildSeedMarkers();runSeg();refreshVisual();
+}
+function unfreezeAll(){unfreeze(-1);}
+// Z: undo the last freeze/unfreeze if no seeds were placed after it
+function undoLock(){
+  const h=S.lockHist&&S.lockHist[S.lockHist.length-1];
+  if(!h||h.seedCount!==S.seeds.length)return false;
+  S.lockHist.pop();S.locked=h.locked;S.lockedN=h.n;S.seeds=h.seeds;
+  toast('Заморозка отменена');rebuildSeedMarkers();runSeg();refreshVisual();return true;
+}
+$('fc-col').onclick=()=>freezeColor(S.active);$('fc-all').onclick=()=>freezeColor(-1);$('fc-off').onclick=()=>unfreeze(S.active);$('fc-offall').onclick=()=>unfreeze(-1);
 function isFrozenHit(h){if(S.locked&&S.locked[h.face]!==255){toast('Эта часть заморожена (U разморозить)');return true;}return false;}
 
 /* ================= rotation + bed plane ================= */
