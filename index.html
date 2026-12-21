@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Seamster — v0.9</title>
+<title>Seamster — v0.10</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   :root{--bg:#16181d;--panel:#1e2128;--line:#2e333d;--txt:#d8dce4;--dim:#8b93a3;--acc:#5aa2ff}
@@ -48,10 +48,22 @@
   #hud-display button{padding:3px 8px}
   #hud-right{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
   #hud-right .hud{position:static}
-  #hud-rot{width:250px}
+  #hud-rot{width:330px}
+  #hud-rot .rot{grid-template-columns:16px 1fr 58px}
   .rot{display:grid;grid-template-columns:16px 1fr 52px;gap:6px;align-items:center;margin:2px 0}
   .rot input[type=number],.num{width:52px;background:#14161a;color:var(--txt);border:1px solid #3a4150;border-radius:5px;padding:2px 4px;font:inherit}
-  #hud-stats{display:none;width:330px;max-height:60vh;overflow:auto}
+  #hud-stats{display:none;width:330px;max-height:70vh;overflow:auto}
+  #ustats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12.5px}
+  #ustats span{color:var(--dim)}
+  #ustats>div{min-width:0;overflow-wrap:anywhere}
+  #ustats .c{display:flex;align-items:center;gap:6px}
+  #ustats .c i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .sl{grid-template-columns:104px 1fr 40px 16px}
+  .rs{width:16px;height:16px;padding:0;border:none;background:none;color:var(--dim);font-size:13px;line-height:16px;cursor:pointer;visibility:hidden}
+  .rs.show{visibility:visible}
+  .rs:hover{color:#fff;background:none}
+  .sw button .fz{position:absolute;top:-6px;right:-6px;font-size:11px;line-height:1}
+  .sw button{position:relative}
   #gizmo{position:fixed;right:10px;bottom:10px;width:120px;height:120px;z-index:5;cursor:pointer}
   .hud h3{margin:0 0 4px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
   details summary{cursor:pointer;color:var(--dim);margin:6px 0}
@@ -99,7 +111,7 @@
 </head>
 <body>
 <div id="side">
-  <div class="brand"><h1>Seamster <small>v0.9</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="Инструкция на GitHub">?</a></div>
+  <div class="brand"><h1>Seamster <small>v0.10</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="Инструкция на GitHub">?</a></div>
 
   <details class="sec" open><summary>Модель</summary>
   <div class="row">
@@ -132,6 +144,7 @@
       <button id="clear" data-tip="Удалить все семена (отменяется через Z)">Очистить</button>
     </div>
     <div class="sl" data-tip="Насколько цвет упирается во впадины. Больше = цвет не перетекает через разрывы во впадине. Настрой один раз под модель. Готовые части защищай заморозкой."><span>Сила границ</span><input id="lam" type="range" min="0" max="20" step="0.5" value="5"><output></output></div>
+    <div class="sl" data-tip="Убирает зубцы и «крючки» из одного-двух треугольников на границе цветов: треугольник берёт цвет, который у большинства его соседей. 0 = выключено. Не трогает замороженные грани и не переходит через жёлтые линии. На очень тонких деталях (1–2 треугольника шириной) может их съесть: тогда уменьши."><span>Сглаживание</span><input id="smooth" type="range" min="0" max="6" step="1" value="2"><output></output></div>
     <div class="sub3">Защитить готовое</div>
     <div class="row">
       <button id="fc-col" data-tip="Грани активного цвета остаются как есть: семена и «Сила границ» их больше не меняют, кисть их не перекрашивает.">❄ Цвет <kbd>C</kbd></button>
@@ -156,12 +169,13 @@
     </div>
     <div class="sl" data-tip="Насколько путь тянется к впадинам. 0 = обычный кратчайший путь. Меняется на лету: Shift+колесо или [ ]."><span>Прилипание</span><input id="cut-k" type="range" min="0" max="11" step="1" value="8"><output></output></div>
     <div class="sl" data-tip="Держит путь в коридоре вдоль прямой между точками. Для разреза по ровной поверхности: прилипание 0, выпрямление 1–3."><span>Выпрямление</span><input id="cut-s" type="range" min="0" max="10" step="0.5" value="0"><output></output></div>
-    <div class="sl" data-tip="Клик смещается на самую глубокую впадину в этом радиусе (доля размера модели). 0 = точно куда кликнул."><span>Захват точки</span><input id="cut-snap" type="range" min="0" max="0.06" step="0.005" value="0.02"><output></output></div>
+    <div class="sl" data-tip="Клик смещается на самую глубокую впадину в этом радиусе, в пикселях экрана: приблизь камеру, и захват станет точнее. 0 = точно куда кликнул."><span>Захват точки</span><input id="cut-snap" type="range" min="0" max="30" step="1" value="6"><output></output></div>
+    <div class="sl" data-tip="Радиус ластика в пикселях экрана. Shift+клик стирает кусок линии в этом радиусе. Alt+Shift+клик стирает весь участок линии."><span>Ластик</span><input id="cut-er" type="range" min="2" max="60" step="1" value="12"><output></output></div>
     <label data-tip="Путь липнет и к выпуклым рёбрам (острые грани, фаски). Чувствительность: «Угол насыщения» в разделе «Поиск впадин»."><input type="checkbox" id="cut-convex"> липнуть и к выпуклым рёбрам</label>
   </div>
   </details>
 
-  <details class="sec"><summary>Поиск впадин</summary>
+  <details class="sec"><summary data-tip="Карта впадин используется везде: семена упираются в неё («Сила границ»), разрез к ней прилипает («Прилипание»). Посмотреть карту: режим Heatmap.">Поиск впадин</summary>
   <label class="meth" data-tip="Угол между соседними гранями, только вогнутые. Работает мгновенно. Основной метод."><input type="radio" name="m" value="dihedral" checked> Вогнутые рёбра</label>
   <div id="p-dihedral">
     <div class="sl" data-tip="Угол, при котором впадина считается максимальной. Меньше = чувствительнее к мелким складкам."><span>Угол насыщения</span><input id="dh-cap" type="range" min="10" max="90" step="1" value="45"><output></output></div>
@@ -175,6 +189,7 @@
 
   <details class="sec" open><summary>Экспорт</summary>
   <div id="exrows" class="hint">Сначала раскрась модель.</div>
+  <label data-tip="Показать в окне объёмы модификаторов для отмеченных цветов (полупрозрачно). Пересчитываются при изменении параметров."><input type="checkbox" id="md-show" checked> показывать модификаторы</label>
   <details class="sub"><summary data-tip="Для цветов с галкой «модификатор» в 3MF добавится упрощённый замкнутый объём вокруг области. Стенки, fuzzy skin и т. п. задаёшь в Bambu Studio.">Параметры модификаторов</summary>
     <div class="sl" data-tip="Насколько объём выступает над поверхностью, чтобы накрыть область целиком."><span>Наружу, мм</span><input id="md-push" type="range" min="0" max="2" step="0.05" value="0.4"><output></output></div>
     <div class="sl" data-tip="Насколько объём уходит внутрь модели. Слишком много на тонких частях даёт самопересечение."><span>Внутрь, мм</span><input id="md-depth" type="range" min="0.5" max="10" step="0.25" value="2"><output></output></div>
@@ -197,13 +212,13 @@
     <button data-mode="plain">Серый</button>
   </div>
   <div class="row" id="modes2">
-    <button data-mode="zebra" title="Полосы отражения: показывают плавность поверхности">Зебра</button>
     <button data-mode="layers" title="Полосы по высоте относительно плоскости стола (с учётом поворота)">Слои</button>
     <button data-mode="over" title="Красным: поверхности, нависающие круче заданного угла">Нависания</button>
   </div>
-  <div class="row"><span class="hint">Шаг полос, мм</span><input class="num" id="layer-mm" type="number" min="0.1" max="20" step="0.1" value="1"> <span class="hint">нависание °</span><input class="num" id="over-deg" type="number" min="10" max="80" step="1" value="45"></div>
-  <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wf"> Сетка (W)</label><input type="color" id="wf-color" value="#000000" title="Цвет сетки"><input id="wf-op" type="range" min="0.03" max="1" step="0.01" value="0.22" style="width:90px" title="Непрозрачность сетки"><output style="color:var(--dim)"></output></div>
-  <label><input type="checkbox" id="ov-bnd" checked> чёрные границы сегментов</label>
+  <div class="row"><span class="hint">Шаг полос, мм</span><input class="num" id="layer-mm" type="number" min="0.04" max="20" step="0.04" value="0.2"> <span class="hint">нависание °</span><input class="num" id="over-deg" type="number" min="10" max="80" step="1" value="45"></div>
+  <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wf"> Сетка (W)</label><input type="color" id="wf-color" value="#000000" title="Цвет сетки"><input id="wf-op" type="range" min="0.02" max="1" step="0.01" value="0.10" style="width:90px" title="Непрозрачность сетки"><output style="color:var(--dim)"></output></div>
+  <div class="row"><label data-tip="Показать/скрыть точки семян. Клавиша V."><input type="checkbox" id="show-seeds" checked> семена (V)</label>
+  <label data-tip="Тонкая чёрная линия по границе цветов. Помогает увидеть зубцы на границе."><input type="checkbox" id="ov-bnd" checked> границы цветов</label></div>
 </div>
 <div id="hud-right">
   <div id="hud-rot" class="hud">
@@ -211,13 +226,16 @@
     <div class="rot"><b>X</b><input id="rot-x" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-xn" type="number" min="-180" max="180" step="1" value="0"></div>
     <div class="rot"><b>Y</b><input id="rot-y" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-yn" type="number" min="-180" max="180" step="1" value="0"></div>
     <div class="rot"><b>Z</b><input id="rot-z" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-zn" type="number" min="-180" max="180" step="1" value="0"></div>
-    <div class="row"><button id="rot-reset" data-tip="Сетка на уровне низа модели = плоскость стола. Поворот записывается в экспорт как есть.">Сбросить поворот</button></div>
+    <div class="row"><button id="rot-reset" data-tip="Сетка на уровне низа модели = плоскость стола. Поворот записывается в экспорт как есть.">Сбросить поворот</button><span class="hint">колесо над полосой: ±1°, Shift: ±15°</span></div>
   </div>
   <div id="hud-stats" class="hud">
-    <h3>Статистика (I)</h3>
+    <h3>Модель (I)</h3>
+    <div id="ustats">—</div>
+    <details class="sub"><summary>Отладка</summary>
     <div id="status">Загрузи модель или нажми «Тест».</div>
     <div style="height:6px"></div>
     <div id="stats">—</div>
+    </details>
   </div>
 </div>
 <button id="keys-btn" class="hudbtn" data-tip="Показать/скрыть горячие клавиши (?)">⌨ Клавиши</button>
@@ -240,20 +258,21 @@
     <div><h3>Разрез</h3>
       <p><kbd>Клик</kbd> точка пути</p>
       <p><kbd>Enter</kbd> замкнуть · <kbd>Esc</kbd> закончить</p>
-      <p><kbd>Shift</kbd>+<kbd>клик</kbd> стереть линию</p>
+      <p><kbd>Shift</kbd>+<kbd>клик</kbd> стереть кусок линии</p>
+      <p><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>клик</kbd> стереть участок</p>
       <p><kbd>[</kbd> <kbd>]</kbd> / <kbd>Shift</kbd>+<kbd>колесо</kbd> прилипание</p>
     </div>
     <div><h3>Вид</h3>
       <p><kbd>R</kbd> сброс камеры</p>
-      <p><kbd>W</kbd> сетка</p>
+      <p><kbd>W</kbd> сетка · <kbd>V</kbd> семена</p>
       <p><kbd>H</kbd> сегменты / heatmap</p>
-      <p><kbd>I</kbd> статистика</p>
+      <p><kbd>I</kbd> информация о модели</p>
       <p><kbd>?</kbd> эта подсказка</p>
     </div>
   </div>
 </div>
 <div id="tipbox"></div>
-<canvas id="gizmo" width="120" height="120" title="Клик по точке: вид с этой стороны. Углы и рёбра куба дают виды под 45°."></canvas>
+<canvas id="gizmo" width="120" height="120"></canvas>
 <div id="drop">Отпусти файл</div>
 <div id="toast"></div>
 <div id="empty"><b>Seamster</b><div class="hint" style="margin-top:6px">Перетащи STL / OBJ / 3MF на окно или выбери файл.</div><div class="row"><button id="e-open">Открыть файл</button><button id="e-fig">Тестовая фигурка</button></div></div>
@@ -640,6 +659,29 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall,locked){
   }
   if(locked)for(let f=0;f<F;f++)if(locked[f]!==255)lab[f]=locked[f];
   return lab;
+}
+/* Majority filter on face labels: removes single-triangle spikes and "hooks" along colour boundaries.
+   A face takes the label shared by >=2 of its 3 neighbours. Never crosses cut walls, never touches frozen faces. */
+function smoothLabels(topo,labels,wall,locked,iters){
+  const {F,nbr,nbrE}=topo;
+  let cur=labels;
+  for(let it=0;it<iters;it++){
+    const nxt=new Uint8Array(cur);let changed=0;
+    for(let f=0;f<F;f++){
+      const l=cur[f];if(l===255)continue;
+      if(locked&&locked[f]!==255)continue;
+      let a=255,b=255,c=255;
+      const g0=nbr[3*f],g1=nbr[3*f+1],g2=nbr[3*f+2];
+      if(g0>=0&&!(wall&&wall[nbrE[3*f]]))a=cur[g0];
+      if(g1>=0&&!(wall&&wall[nbrE[3*f+1]]))b=cur[g1];
+      if(g2>=0&&!(wall&&wall[nbrE[3*f+2]]))c=cur[g2];
+      let m=255;
+      if(a!==255&&(a===b||a===c))m=a;else if(b!==255&&b===c)m=b;
+      if(m!==255&&m!==l){nxt[f]=m;changed++;}
+    }
+    cur=nxt;if(!changed)break;
+  }
+  return cur;
 }
 function boundaryStats(topo,labels,eN,thr){
   const {E,ef0,ef1,elen}=topo;
@@ -1100,9 +1142,17 @@ function setBar(p){const b=$('bar');if(p==null){b.style.display='none';return;}b
 // ---- sliders
 const K_LIST=[0,0.5,1,2,4,7,10,15,20,30,45,60];
 const getK=()=>K_LIST[+$('cut-k').value];
-const SL=[['dh-cap',v=>v+'°'],['cv-sm',v=>v],['lam',v=>(+v).toFixed(1)],['wf-op',v=>(+v).toFixed(2)],['cut-k',v=>K_LIST[+v]],['cut-s',v=>(+v).toFixed(1)],['cut-snap',v=>(+v).toFixed(3)],['md-push',v=>(+v).toFixed(2)],['md-depth',v=>(+v).toFixed(2)],['md-max',v=>v]];
+const SL=[['dh-cap',v=>v+'°'],['cv-sm',v=>v],['lam',v=>(+v).toFixed(1)],['wf-op',v=>(+v).toFixed(2)],['cut-k',v=>K_LIST[+v]],['cut-s',v=>(+v).toFixed(1)],['cut-snap',v=>v+' px'],['cut-er',v=>v+' px'],['smooth',v=>v],['md-push',v=>(+v).toFixed(2)],['md-depth',v=>(+v).toFixed(2)],['md-max',v=>v]];
 const GAMMA=3;
-for(const [id,fmt] of SL){const el=$(id),o=el.parentElement.querySelector('output');const upd=()=>o.textContent=fmt(el.value);el.addEventListener('input',upd);upd();}
+for(const [id,fmt] of SL){
+  const el=$(id),o=el.parentElement.querySelector('output'),def=el.value;
+  let rb=null;
+  if(el.parentElement.classList.contains('sl')){rb=document.createElement('button');rb.className='rs';rb.textContent='↺';rb.dataset.tip='Вернуть значение по умолчанию ('+fmt(def)+'). Или двойной клик по полосе.';el.parentElement.appendChild(rb);}
+  const upd=()=>{o.textContent=fmt(el.value);if(rb)rb.classList.toggle('show',el.value!==def);};
+  const reset=()=>{if(el.value===def)return;el.value=def;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));};
+  if(rb)rb.onclick=reset;el.addEventListener('dblclick',reset);
+  el.addEventListener('input',upd);upd();
+}
 const P=()=>({dihedral:{cap:+$('dh-cap').value},curvature:{smooth:+$('cv-sm').value}});
 
 // ---- palette
@@ -1139,15 +1189,17 @@ async function loadSoup(soup,name,tpl){
   const w=weldSoup(soup);const t1=performance.now();
   const topo=buildTopology(w.pos,w.idx);const t2=performance.now();
   const bvh=buildBVH(w.pos,w.idx);const t3=performance.now();
-  S.topo=topo;S.bvh=bvh;S.info=w;S.cache={};S.res=null;S.seeds=[];S.labels=null;S.stats=null;S.name=name;S.cuts=[];S.cur=null;S.wall=null;S.vMax=null;S.preview=null;S.cf=null;S.exKey='';S.locked=new Uint8Array(topo.F).fill(255);S.lockedN=0;S.modif={};S.rot={x:0,y:0,z:0};
+  S.topo=topo;S.bvh=bvh;S.info=w;S.cache={};S.res=null;S.seeds=[];S.labels=null;S.stats=null;S.name=name;S.cuts=[];S.cur=null;S.wall=null;S.vMax=null;S.preview=null;S.cf=null;S.exKey='';S.locked=new Uint8Array(topo.F).fill(255);S.lockedN=0;S.modif={};S.rot={x:0,y:0,z:0};clearModPreview();modKey='';
+  S.tplModel=S.tplSaved||null;
   if(tpl&&tpl.settings)setTemplate(tpl.settings,tpl.slice,true);
+  renderTplBox();
   S.filColors=null;try{if(S.tplModel)S.filColors=JSON.parse(strFromU8(S.tplModel.settings)).filament_colour||null;}catch(_){}
   $('pal-fil-row').style.display=S.filColors?'':'none';if(!S.filColors)$('pal-fil').checked=false;
   S.loadMs={weld:t1-t0,topo:t2-t1,bvh:t3-t2};
   $('empty').style.display='none';
   buildDisplay(topo);
   let open=0;for(let e=0;e<topo.E;e++)if(topo.ef1[e]<0)open++;
-  S.meshNote=`${name}\nV ${topo.V.toLocaleString()}  F ${topo.F.toLocaleString()}  E ${topo.E.toLocaleString()}\n`+
+  S.openEdges=open;S.meshNote=`${name}\nV ${topo.V.toLocaleString()}  F ${topo.F.toLocaleString()}  E ${topo.E.toLocaleString()}\n`+
     `открытых рёбер: ${open}${open?'  (сетка не замкнута!)':''}  Эйлер: ${topo.V-topo.E+topo.F}\n`+
     (w.flipped?'нормали были внутрь — перевёрнуты\n':'')+(w.droppedFaces?`отброшено вырожденных граней: ${w.droppedFaces}\n`:'')+
     `загрузка: weld ${S.loadMs.weld.toFixed(0)} мс, topo ${S.loadMs.topo.toFixed(0)} мс, BVH ${S.loadMs.bvh.toFixed(0)} мс`;
@@ -1218,18 +1270,28 @@ addEventListener('drop',async e=>{
 });
 
 // ---- Bambu template (project_settings.config + slice_info.config)
+function parseTpl(settings,slice,from){
+  try{const j=JSON.parse(strFromU8(settings));
+    return {settings,slice:slice||null,version:j.version||null,area:j.printable_area||null,ph:parseFloat(j.printable_height)||null,nfil:(j.filament_colour||[]).length,from};
+  }catch(_){return null;}
+}
 function setTemplate(settings,slice,fromModel){
-  let ver=null,area=null,n=0,ph=null;
-  try{const j=JSON.parse(strFromU8(settings));ver=j.version||null;area=j.printable_area||null;n=(j.filament_colour||[]).length;ph=parseFloat(j.printable_height)||null;}catch(_){settings=null;}
-  if(!settings){S.tplModel=null;renderTplBox();return false;}
-  S.tplModel={settings,slice:slice||null,version:ver,area,ph,nfil:n,from:fromModel?'из открытого 3MF':'выбран вручную'};
-  if(!fromModel){try{localStorage.setItem('seamster_tpl',b64(settings));if(slice)localStorage.setItem('seamster_slice',b64(slice));}catch(_){}}
+  const tp=parseTpl(settings,slice,fromModel?'из открытого 3MF':'выбран вручную');
+  if(!tp){renderTplBox();return false;}
+  if(fromModel){
+    // a model saved with 1 filament would make Bambu show every colour as filament 1: prefer the saved template then
+    if(S.tplSaved&&S.tplSaved.nfil>tp.nfil){S.tplModel=S.tplSaved;toast(`В открытом 3MF филаментов ${tp.nfil}: беру сохранённый шаблон (${S.tplSaved.nfil})`);}
+    else S.tplModel=tp;
+  }else{
+    S.tplModel=S.tplSaved=tp;
+    try{localStorage.setItem('seamster_tpl',b64(settings));if(slice)localStorage.setItem('seamster_slice',b64(slice));else localStorage.removeItem('seamster_slice');}catch(_){}
+  }
   renderTplBox();return true;
 }
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
 function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 function loadSavedTemplate(){
-  try{const a=localStorage.getItem('seamster_tpl');if(a){const s=localStorage.getItem('seamster_slice');setTemplate(unb64(a),s?unb64(s):null,false);S.tplModel&&(S.tplModel.from='сохранён в браузере');renderTplBox();}}catch(_){}
+  try{const a=localStorage.getItem('seamster_tpl');if(a){const s=localStorage.getItem('seamster_slice');const tp=parseTpl(unb64(a),s?unb64(s):null,'сохранён в браузере');if(tp){S.tplSaved=S.tplModel=tp;}renderTplBox();}}catch(_){}
 }
 function bedCenter(){
   const m=S.tplModel;let cx=128,cy=128,ok=false;
@@ -1241,7 +1303,7 @@ function bedCenter(){
 }
 function renderTplBox(){
   const b=$('tplbox'),m=S.tplModel;
-  if(m){b.className='tplbox';const bc=bedCenter();b.innerHTML=`✓ Шаблон Bambu ${escXml(m.version||'?')}`;b.dataset.tip=`Источник: ${m.from}. Слотов филамента: ${m.nfil}. Центр стола: ${bc.cx}×${bc.cy} мм.`;}
+  if(m){b.className='tplbox';const bc=bedCenter();b.innerHTML=`✓ Шаблон Bambu ${escXml(m.version||'?')}, филаментов: ${m.nfil}`;b.dataset.tip=`Источник: ${m.from}. Слотов филамента: ${m.nfil}. Центр стола: ${bc.cx}×${bc.cy} мм.`;}
   else{b.className='tplbox warn';b.innerHTML='⚠ Нет шаблона Bambu: цвета могут не прочитаться.';b.dataset.tip='Без шаблона Bambu Studio пишет «old version, geometry only». Нажми «Шаблон Bambu…» и выбери любой 3MF, сохранённый в Bambu Studio: один раз, запомнится в браузере. Без шаблона модель ставится в центр 128×128 мм.';}
 }
 $('tpl-btn').onclick=()=>$('tpl-file').click();
@@ -1287,11 +1349,15 @@ function runSeg(){
   if(!S.res||(!S.seeds.length&&!S.lockedN)){S.labels=null;S.stats=null;return;}
   const t0=performance.now();
   S.labels=segmentFaces(S.topo,S.res.eN,S.seeds.map(s=>s.face),S.seeds.map(s=>s.label),+$('lam').value,GAMMA,S.wall,S.locked);
-  S.segMs=performance.now()-t0;
+  const sm=+$('smooth').value;if(sm>0)S.labels=smoothLabels(S.topo,S.labels,S.wall,S.locked,sm);
+  S.segMs=performance.now()-t0;S.serialSeg=(S.serialSeg||0)+1;
   S.stats=boundaryStats(S.topo,S.labels,S.res.eN,0.35);
 }
 $('lam').addEventListener('input',()=>debounce(()=>{runSeg();refreshVisual();},40));
+$('smooth').addEventListener('input',()=>debounce(()=>{runSeg();refreshVisual();},40));
 $('ov-bnd').addEventListener('change',refreshVisual);
+$('show-seeds').addEventListener('change',()=>{seedGroup.visible=$('show-seeds').checked;});
+function toggleSeeds(){const c=$('show-seeds');c.checked=!c.checked;seedGroup.visible=c.checked;toast(c.checked?'Семена видны':'Семена скрыты (V)');}
 function setMode(m){S.mode=m;document.querySelectorAll('#hud-display [data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===m));refreshVisual();}
 document.querySelectorAll('#hud-display [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 for(const id of ['layer-mm','over-deg'])$(id).addEventListener('input',()=>{updateShaderUniforms();});
@@ -1343,6 +1409,7 @@ function refreshVisual(){
   if(S.labels)st+=`\nсегментация: ${S.segMs.toFixed(0)} мс, семян ${S.seeds.length}`;
   log(st);
   renderExportPanel();updateButtons();updateFreezeNote();
+  renderUStats();updateSwatchFreeze();scheduleModPreview();
   const sd=$('stats');
   if(S.stats&&S.stats.n){
     const s=S.stats,r=s.meshMean>0?s.meanCav/s.meshMean:0;
@@ -1422,7 +1489,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;
   if(moved>5||S.brush&&!e.shiftKey||spaceRot)return;
   const h=pickAt(e);if(!h)return;
-  if(S.tool==='cut'){if(e.shiftKey)eraseCutAt(h);else onCutClick(h);return;}
+  if(S.tool==='cut'){if(e.shiftKey)eraseCutAt(h,e.altKey);else onCutClick(h);return;}
   if(!e.shiftKey&&isFrozenHit(h))return;
   if(e.shiftKey){
     const {fc}=S.topo;let bi=-1,bd=0.04;
@@ -1457,6 +1524,7 @@ addEventListener('keydown',e=>{
   else if(k==='enter'&&S.tool==='cut'){e.preventDefault();closeLoop();}
   else if(k==='escape'&&S.tool==='cut')finishLine();
   else if(k==='h')setMode(S.mode==='seg'?'heat':'seg');
+  else if(k==='v')toggleSeeds();
   else if(k==='c')freezeColor(S.active);
   else if(k==='u')unfreezeAll();
   else if(k==='i'){const s=$('hud-stats');s.style.display=s.style.display==='block'?'none':'block';}
@@ -1484,18 +1552,21 @@ function rebuildWalls(){
   const t=S.topo;if(!t)return;
   const wall=new Uint8Array(t.E),wv=new Set();let n=0;
   const add=st=>{for(const seg of st.segs)for(const e of seg)if(!wall[e]){wall[e]=1;n++;wv.add(t.ea[e]);wv.add(t.eb[e]);}};
-  S.cuts.forEach(add);if(S.cur)add(S.cur);
-  S.wall=n?wall:null;S.wallCount=n;S.wallVerts=[...wv];
+  S.cuts.forEach(add);const done=[...wv];if(S.cur)add(S.cur);
+  S.wall=n?wall:null;S.wallCount=n;S.wallVerts=done;   // joinable: finished lines only (not the line being drawn)
 }
+// world size of one screen pixel at the hit point (perspective camera; mg only rotates, so h.t is a world distance)
+function pxWorld(h){return 2*Math.max(h.t,1e-6)*Math.tan(camera.fov*Math.PI/360)/Math.max(1,view.clientHeight);}
 function cutVertexFromHit(h){
-  const t=S.topo,{idx,pos}=t;
+  const t=S.topo,{idx,pos}=t,px=pxWorld(h);
   let bv=-1,bd=1e9;
   for(let k=0;k<3;k++){const v=idx[3*h.face+k];const d=Math.hypot(pos[3*v]-h.p[0],pos[3*v+1]-h.p[1],pos[3*v+2]-h.p[2]);if(d<bd){bd=d;bv=v;}}
-  const r=+$('cut-snap').value;
+  const r=+$('cut-snap').value*px;
   let v=r>0?snapToCavity(t,ensureVMax(),h.p[0],h.p[1],h.p[2],bv,r):bv;
-  // join an existing cut / the first point when close
-  let jd=0.015,jv=-1;
-  for(const u of S.wallVerts||[]){const d=Math.hypot(pos[3*u]-pos[3*v],pos[3*u+1]-pos[3*v+1],pos[3*u+2]-pos[3*v+2]);if(d<jd){jd=d;jv=u;}}
+  // join a finished line, or the first point of the current one (to close), within ~8 px
+  let jd=8*px,jv=-1;
+  const cand=S.cur?[...(S.wallVerts||[]),S.cur.pts[0]]:(S.wallVerts||[]);
+  for(const u of cand){const d=Math.hypot(pos[3*u]-h.p[0],pos[3*u+1]-h.p[1],pos[3*u+2]-h.p[2]);if(d<jd){jd=d;jv=u;}}
   if(jv>=0)v=jv;
   return v;
 }
@@ -1518,15 +1589,15 @@ function drawPreview(edges){
   previewLine=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff}));mg.add(previewLine);
 }
 function recutAll(){rebuildWalls();runSeg();refreshVisual();rebuildCutMarkers();}
-function commitCut(){S.closing=false;clearPreview();recutAll();}
+function commitCut(){S.closing=false;S.eraseUndo=null;clearPreview();recutAll();}
 function onCutClick(h){
   if(!S.res)return;
   const v=cutVertexFromHit(h);
   if(!S.cur){S.cur={pts:[v],segs:[]};commitCut();return;}
   const last=S.cur.pts[S.cur.pts.length-1];
-  if(v===last){toast('Точка слилась с предыдущей (захват точки). Отодвинь курсор или уменьши «Захват точки»');return;}
+  if(v===last){toast('Точка совпала с предыдущей. Приблизь камеру или уменьши «Захват точки»');return;}
   const p=pathFor(last,v);
-  if(!p){log('Нет пути между точками (разные части сетки).');return;}
+  if(!p){toast('Нет пути между точками: это разные куски сетки');return;}
   S.cur.pts.push(v);S.cur.segs.push(p.edges);
   if(v===S.cur.pts[0]&&S.cur.pts.length>=4){S.cur.closed=true;S.cuts.push(S.cur);S.cur=null;}
   commitCut();
@@ -1539,6 +1610,7 @@ function closeLoop(){
 }
 function finishLine(){if(!S.cur)return;if(S.cur.pts.length>=2)S.cuts.push(S.cur);S.cur=null;commitCut();}
 function undoCut(){
+  if(!S.cur&&S.eraseUndo){S.cuts=S.eraseUndo;commitCut();toast('Стирание отменено');return;}
   if(!S.cur&&!S.cuts.length&&cutBackup){S.cuts=cutBackup;cutBackup=null;toast('Разрезы восстановлены');commitCut();return;}
   if(S.cur){S.cur.pts.pop();S.cur.segs.pop();if(!S.cur.pts.length)S.cur=null;}
   else if(S.cuts.length){const g=S.cuts.pop().grp;if(g)while(S.cuts.length&&S.cuts[S.cuts.length-1].grp===g)S.cuts.pop();}
@@ -1577,15 +1649,23 @@ function freezeSeams(onlyLabel){
   toast(`Зафиксировано: ${B.length} рёбер, ${chains.length} участков`);
   commitCut();
 }
-function eraseCutAt(h){
-  const t=S.topo,{ea,eb,pos}=t;let bi=-1,bd=0.03;
-  S.cuts.forEach((c,i)=>{for(const seg of c.segs)for(const e of seg){
-    const a=ea[e]*3,b=eb[e]*3;
-    const d=Math.hypot((pos[a]+pos[b])/2-h.p[0],(pos[a+1]+pos[b+1])/2-h.p[1],(pos[a+2]+pos[b+2])/2-h.p[2]);
-    if(d<bd){bd=d;bi=i;}
-  }});
-  if(bi<0){toast('Рядом нет линии');return;}
-  S.cuts.splice(bi,1);toast('Линия стёрта');commitCut();
+function eraseCutAt(h,whole){
+  const t=S.topo,{ea,eb,pos}=t,R=+$('cut-er').value*pxWorld(h);
+  const md=e=>{const a=ea[e]*3,b=eb[e]*3;return Math.hypot((pos[a]+pos[b])/2-h.p[0],(pos[a+1]+pos[b+1])/2-h.p[1],(pos[a+2]+pos[b+2])/2-h.p[2]);};
+  const snap=S.cuts.map(c=>({...c,pts:[...c.pts],segs:c.segs.map(s=>[...s])}));
+  let n=0;
+  if(whole){
+    let bi=-1,bd=R;
+    S.cuts.forEach((c,i)=>{for(const seg of c.segs)for(const e of seg){const d=md(e);if(d<bd){bd=d;bi=i;}}});
+    if(bi<0){toast('Рядом нет линии');return;}
+    S.cuts.splice(bi,1);n=1;
+  }else{
+    for(const c of S.cuts)c.segs=c.segs.map(seg=>seg.filter(e=>{if(md(e)<R){n++;return false;}return true;}));
+    S.cuts=S.cuts.filter(c=>c.segs.some(s=>s.length));
+    if(!n){toast('Рядом нет линии (ластик '+$('cut-er').value+' px)');return;}
+  }
+  commitCut();S.eraseUndo=snap;
+  toast(whole?'Участок линии стёрт (Z вернёт)':'Стёрто рёбер: '+n+' (Z вернёт). Дорисуй разрезом L: концы прилипнут к линии');
 }
 $('fz-all').onclick=()=>freezeSeams(-1);
 $('fz-col').onclick=()=>freezeSeams(S.active);
@@ -1644,6 +1724,58 @@ addEventListener('keydown',e=>{
 });
 
 
+/* ================= user-facing model info ================= */
+function renderUStats(){
+  const el=$('ustats');if(!S.topo){el.textContent='—';return;}
+  const bb=S.bb||bakedGeom();S.bb=null;
+  const rows=[['Файл',escXml(S.name||'')],['Треугольников',S.topo.F.toLocaleString()],['Вершин',S.topo.V.toLocaleString()],
+    ['Размер, мм',`${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)}`],
+    ['Сетка',S.openEdges?`<b style="color:#ffb58a">дыры: ${S.openEdges} открытых рёбер</b>`:'замкнутая ✓']];
+  if(S.labels){
+    const cnt=labelCounts(),tot=S.topo.F;
+    const cs=cnt.map((n,i)=>n?`<span class="c"><i style="background:${PALETTE[i]}"></i>${i+1}: ${(n/tot*100).toFixed(1)}%</span>`:'').filter(Boolean).join('');
+    rows.push(['Цвета',`<span style="display:flex;flex-wrap:wrap;gap:4px 10px">${cs}</span>`]);
+    const unl=S.labels.reduce((a,l)=>a+(l===255),0);if(unl)rows.push(['Без цвета',`${(unl/tot*100).toFixed(1)}%`]);
+  }
+  rows.push(['Семян',String(S.seeds.length)]);
+  if(S.lockedN)rows.push(['Заморожено',`${(S.lockedN/S.topo.F*100).toFixed(1)}%`]);
+  if(S.wallCount)rows.push(['Линий разреза',`${S.wallCount.toLocaleString()} рёбер`]);
+  el.innerHTML=rows.map(([k,v])=>`<span>${k}</span><div>${v}</div>`).join('');
+}
+function updateSwatchFreeze(){
+  const fz=new Array(PALETTE.length).fill(false);
+  if(S.lockedN)for(let f=0;f<S.topo.F;f++){const l=S.locked[f];if(l!==255)fz[l]=true;}
+  [...$('sw').children].forEach((b,i)=>{let s=b.querySelector('.fz');if(fz[i]&&!s){s=document.createElement('span');s.className='fz';s.textContent='❄';b.appendChild(s);}else if(!fz[i]&&s)s.remove();});
+}
+
+/* ================= modifier preview ================= */
+const modGroup=new THREE.Group();mg.add(modGroup);
+let modTimer=0,modKey='';
+function clearModPreview(){for(const m of [...modGroup.children]){modGroup.remove(m);m.geometry.dispose();m.material.dispose();}}
+function scheduleModPreview(){clearTimeout(modTimer);modTimer=setTimeout(updateModPreview,350);}
+async function updateModPreview(){
+  if(!S.topo||!S.labels||!$('md-show').checked){clearModPreview();modKey='';return;}
+  const cnt=labelCounts(),ls=cnt.map((n,i)=>n&&S.modif[i]?i:-1).filter(i=>i>=0);
+  const key=[S.serialSeg,ls.join(','),$('md-push').value,$('md-depth').value,$('md-max').value].join('|');
+  if(key===modKey)return;modKey=key;
+  clearModPreview();if(!ls.length)return;
+  const {pos,idx,V}=S.topo,sc=S.info.scale,P=new Float64Array(V*3);for(let i=0;i<3*V;i++)P[i]=pos[i]*sc;
+  for(const l of ls){
+    await nextFrame();if(modKey!==key)return;
+    const r=makeModifierMesh(P,idx,f=>S.labels[f]===l,{tol:0.2,maxFaces:+$('md-max').value,push:+$('md-push').value,depth:+$('md-depth').value});
+    if(!r||modKey!==key)continue;
+    const g=new THREE.BufferGeometry(),p32=new Float32Array(r.pos.length);for(let i=0;i<p32.length;i++)p32[i]=r.pos[i]/sc;
+    g.setAttribute('position',new THREE.BufferAttribute(p32,3));g.setIndex(new THREE.BufferAttribute(r.idx,1));g.computeVertexNormals();
+    const col=new THREE.Color(PALETTE[l]).lerp(new THREE.Color(0xffffff),0.35);
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide,roughness:0.6}));
+    const w=new THREE.LineSegments(new THREE.WireframeGeometry(g),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:0.35,depthWrite:false}));
+    m.renderOrder=2;w.renderOrder=3;modGroup.add(m);modGroup.add(w);
+    toast(`Модификатор цвета ${l+1}: ${(r.idx.length/3).toLocaleString()} граней`);
+  }
+}
+$('md-show').addEventListener('change',()=>{modKey='';updateModPreview();});
+for(const id of ['md-push','md-depth','md-max'])$(id).addEventListener('input',scheduleModPreview);
+
 /* ================= freeze colors ================= */
 function updateFreezeNote(){
   const n=S.lockedN||0;$('fc-note').textContent=n?`Заморожено граней: ${n.toLocaleString()} (${(n/S.topo.F*100).toFixed(1)}%). Семена и «Сила границ» их не меняют; новые семена на них игнорируются.`:'';
@@ -1686,8 +1818,15 @@ function applyRotation(){
 function syncRotUI(){for(const a of 'xyz'){$('rot-'+a).value=S.rot[a];$('rot-'+a+'n').value=S.rot[a];}}
 for(const a of 'xyz'){
   const sl=$('rot-'+a),nu=$('rot-'+a+'n');
-  const set=v=>{v=Math.max(-180,Math.min(180,+v||0));S.rot[a]=v;sl.value=v;nu.value=v;applyRotation();};
-  sl.addEventListener('input',()=>set(sl.value));nu.addEventListener('change',()=>set(nu.value));
+  const set=v=>{v=Math.max(-180,Math.min(180,Math.round(+v||0)));S.rot[a]=v;sl.value=v;nu.value=v;applyRotation();};
+  sl.addEventListener('input',()=>{let v=+sl.value;const s=Math.round(v/15)*15;if(Math.abs(v-s)<=3)v=s;set(v);});
+  nu.addEventListener('change',()=>set(nu.value));
+  sl.parentElement.addEventListener('wheel',e=>{
+    e.preventDefault();e.stopPropagation();
+    const d=(e.deltaY||e.deltaX)>0?-1:1;
+    if(e.shiftKey){const c=S.rot[a];set(d>0?Math.floor(c/15+1e-9)*15+15:Math.ceil(c/15-1e-9)*15-15);}
+    else set(S.rot[a]+d);
+  },{passive:false});
 }
 $('rot-reset').onclick=()=>{S.rot={x:0,y:0,z:0};syncRotUI();applyRotation();toast('Поворот сброшен');};
 
@@ -1742,32 +1881,55 @@ function gizmoProject(){
   const q=camera.quaternion.clone().invert(),R=60;
   return GZ.map(p=>{const v=p.d.clone().applyQuaternion(q);return {p,x:60+v.x*(R-16),y:60-v.y*(R-16),z:v.z};}).sort((a,b)=>a.z-b.z);
 }
+let gzHover=null;
+function gizmoPick(mx,my){
+  let best=null,bd=1e9;
+  for(const o of gizmoProject()){
+    const r=o.p.kind==='axis'?10:o.p.kind==='edge'?6:5;
+    const d=Math.hypot(o.x-mx,o.y-my)-r;
+    // prefer dots facing the viewer when they overlap
+    const score=d-(o.z>0?2:0);
+    if(score<bd){bd=score;best=o;}
+  }
+  return bd<4?best:null;
+}
+function gizmoLabel(p){
+  const [x,y,z]=p.raw;if(p.kind==='axis')return ['−X','+X','−Y','+Y','−Z','+Z'][x?(x>0?1:0):y?(y>0?3:2):(z>0?5:4)];
+  const s=[];if(z)s.push(z>0?'сверху':'снизу');if(y)s.push(y>0?'сзади':'спереди');if(x)s.push(x>0?'справа':'слева');return s.join(', ');
+}
 function drawGizmo(){
   gzx.clearRect(0,0,120,120);
   gzx.fillStyle='rgba(30,33,40,.55)';gzx.beginPath();gzx.arc(60,60,58,0,7);gzx.fill();
   const P=gizmoProject();
+  // axis sticks: -A to +A through the centre
+  const ax={};for(const o of P)if(o.p.kind==='axis'){const i=o.p.raw.findIndex(v=>v!==0);(ax[i]=ax[i]||{})[o.p.raw[i]>0?'p':'n']=o;}
+  for(const i of [0,1,2]){const a=ax[i];if(!a||!a.p||!a.n)continue;
+    gzx.strokeStyle=AXC[i];gzx.globalAlpha=0.35;gzx.lineWidth=2;gzx.beginPath();gzx.moveTo(a.n.x,a.n.y);gzx.lineTo(60,60);gzx.stroke();
+    gzx.globalAlpha=1;gzx.lineWidth=2.5;gzx.beginPath();gzx.moveTo(60,60);gzx.lineTo(a.p.x,a.p.y);gzx.stroke();}
+  gzx.globalAlpha=1;
   for(const o of P){
-    const k=o.p.kind,r=k==='axis'?9:k==='edge'?4:3.2;
+    const k=o.p.kind,hov=gzHover&&gzHover.p===o.p,r=(k==='axis'?9:k==='edge'?4:3.2)*(hov?1.35:1);
     if(k==='axis'){
       const ai=o.p.raw.findIndex(v=>v!==0),pos=o.p.raw[ai]>0;
-      gzx.fillStyle=pos?AXC[ai]:'#3a4150';gzx.strokeStyle=AXC[ai];gzx.lineWidth=1.5;
-      gzx.beginPath();gzx.arc(o.x,o.y,r,0,7);gzx.fill();if(!pos)gzx.stroke();
+      gzx.fillStyle=pos?AXC[ai]:'#2a2f39';gzx.strokeStyle=AXC[ai];gzx.lineWidth=1.5;
+      gzx.beginPath();gzx.arc(o.x,o.y,r,0,7);gzx.fill();gzx.stroke();
       gzx.fillStyle=pos?'#0b0d10':AXC[ai];gzx.font='bold 11px sans-serif';gzx.textAlign='center';gzx.textBaseline='middle';
       gzx.fillText((pos?'':'-')+'XYZ'[ai],o.x,o.y+0.5);
     }else{
-      gzx.fillStyle=k==='edge'?'rgba(150,160,180,.75)':'rgba(110,120,140,.7)';
+      gzx.fillStyle=hov?'#ffffff':k==='edge'?'rgba(150,160,180,.8)':'rgba(110,120,140,.75)';
       gzx.beginPath();gzx.arc(o.x,o.y,r,0,7);gzx.fill();
     }
+    if(hov){gzx.strokeStyle='#fff';gzx.lineWidth=2;gzx.beginPath();gzx.arc(o.x,o.y,r+3,0,7);gzx.stroke();}
   }
 }
 gizmoReady=true;
+const gzXY=e=>{const r=gzc.getBoundingClientRect();return [(e.clientX-r.left)*120/r.width,(e.clientY-r.top)*120/r.height];};
+gzc.addEventListener('mousemove',e=>{const h=gizmoPick(...gzXY(e));gzHover=h;gzc.style.cursor=h?'pointer':'default';gzc.dataset.tip=h?'Вид: '+gizmoLabel(h.p):'Клик по точке: вид с этой стороны';});
+gzc.addEventListener('mouseleave',()=>{gzHover=null;});
 gzc.addEventListener('click',e=>{
-  const r=gzc.getBoundingClientRect(),mx=(e.clientX-r.left)*120/r.width,my=(e.clientY-r.top)*120/r.height;
-  let best=null,bd=1e9;
-  for(const o of gizmoProject()){const dd=Math.hypot(o.x-mx,o.y-my)-(o.p.kind==='axis'?4:0);if(dd<bd&&o.z>-0.2||dd<bd&&o.p.kind==='axis'){bd=dd;best=o;}}
-  if(!best||bd>10)return;
+  const best=gizmoPick(...gzXY(e));if(!best)return;
   const d=best.p.d.clone();
-  if(Math.abs(d.z)>0.999)d.y-=Math.sign(d.z)*0.0008*-1;   // avoid exact pole for OrbitControls
+  if(Math.abs(d.z)>0.999)d.y-=0.0008*Math.sign(d.z)*-1;   // avoid exact pole for OrbitControls
   const dist=camera.position.distanceTo(controls.target);
   camera.position.copy(controls.target).addScaledVector(d.normalize(),dist);camera.lookAt(controls.target);controls.update();
 });
@@ -1812,15 +1974,17 @@ function renderExportPanel(){
       el.appendChild(row);
     }
     el.querySelectorAll('input[type=text]').forEach(inp=>inp.addEventListener('input',()=>{S.codes[+inp.dataset.l]=inp.value.trim();}));
-    el.querySelectorAll('input[data-m]').forEach(cb=>cb.addEventListener('change',()=>{S.modif[+cb.dataset.m]=cb.checked;}));
+    el.querySelectorAll('input[data-m]').forEach(cb=>cb.addEventListener('change',()=>{S.modif[+cb.dataset.m]=cb.checked;modKey='';updateModPreview();}));
   }
   el.querySelectorAll('.pc').forEach((sp,i)=>{const l=used[i];sp.textContent=`цвет ${l+1}: ${(cnt[l]/tot*100).toFixed(1)}%`;});
   const unl=S.labels.reduce((a,l)=>a+(l===255),0);
-  const bb=bakedGeom();let warn='';
+  const bb=bakedGeom();S.bb=bb;let warn='';
   const m=S.tplModel,bc=bedCenter();
   if(m&&m.area){const xs=[],ys=[];for(const p of m.area){const q=String(p).split('x').map(Number);xs.push(q[0]);ys.push(q[1]);}
     const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
     if(bb.dx>bw||bb.dy>bh)warn+=`<br><b style="color:#ffb58a">Модель ${bb.dx.toFixed(1)}×${bb.dy.toFixed(1)} мм не влезает в стол ${bw}×${bh}.</b>`;}
+  const maxUsed=Math.max(0,...used.map(l=>l+1));
+  if(m&&m.nfil<maxUsed)warn+=`<br><b style="color:#ff8a8a">В шаблоне филаментов ${m.nfil}, а используется цвет ${maxUsed}. Bambu покажет такие цвета как филамент 1. Выбери шаблон, где ${maxUsed}+ филаментов.</b>`;
   if(m&&m.ph&&bb.dz>m.ph)warn+=`<br><b style="color:#ffb58a">Высота ${bb.dz.toFixed(1)} мм больше лимита ${m.ph} мм.</b>`;
   $('ex-note').innerHTML=`Размер на столе: ${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)} мм (с учётом поворота).`+warn+'<br>'+(unl?`Без цвета: ${(unl/tot*100).toFixed(1)}% граней (в 3MF без paint_color).<br>`:'')+
     'Коды paint_color 1–4 (<b>4, 8, 0C, 1C</b>) совпадают с твоим Bambu-файлом; 5–6 экстраполированы и не проверены в Bambu.';

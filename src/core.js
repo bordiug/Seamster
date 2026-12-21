@@ -376,6 +376,29 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall,locked){
   if(locked)for(let f=0;f<F;f++)if(locked[f]!==255)lab[f]=locked[f];
   return lab;
 }
+/* Majority filter on face labels: removes single-triangle spikes and "hooks" along colour boundaries.
+   A face takes the label shared by >=2 of its 3 neighbours. Never crosses cut walls, never touches frozen faces. */
+function smoothLabels(topo,labels,wall,locked,iters){
+  const {F,nbr,nbrE}=topo;
+  let cur=labels;
+  for(let it=0;it<iters;it++){
+    const nxt=new Uint8Array(cur);let changed=0;
+    for(let f=0;f<F;f++){
+      const l=cur[f];if(l===255)continue;
+      if(locked&&locked[f]!==255)continue;
+      let a=255,b=255,c=255;
+      const g0=nbr[3*f],g1=nbr[3*f+1],g2=nbr[3*f+2];
+      if(g0>=0&&!(wall&&wall[nbrE[3*f]]))a=cur[g0];
+      if(g1>=0&&!(wall&&wall[nbrE[3*f+1]]))b=cur[g1];
+      if(g2>=0&&!(wall&&wall[nbrE[3*f+2]]))c=cur[g2];
+      let m=255;
+      if(a!==255&&(a===b||a===c))m=a;else if(b!==255&&b===c)m=b;
+      if(m!==255&&m!==l){nxt[f]=m;changed++;}
+    }
+    cur=nxt;if(!changed)break;
+  }
+  return cur;
+}
 function boundaryStats(topo,labels,eN,thr){
   const {E,ef0,ef1,elen}=topo;
   let L=0,Lc=0,Lh=0,n=0,Lall=0,Lcall=0;
