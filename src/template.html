@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Cavity Painter — prototype v0.7</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--bg:#16181d;--panel:#1e2128;--line:#2e333d;--txt:#d8dce4;--dim:#8b93a3;--acc:#5aa2ff}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #side{position:fixed;left:0;top:0;bottom:0;width:340px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px 14px 40px}
+  #view{position:fixed;left:340px;top:0;right:0;bottom:0}
+  #view canvas{display:block;width:100%;height:100%}
+  h1{font-size:15px;margin:0 0 2px}
+  .sub{color:var(--dim);font-size:11px;margin-bottom:10px}
+  h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px;border-top:1px solid var(--line);padding-top:10px}
+  button,.btn{background:#2a2f39;color:var(--txt);border:1px solid #3a4150;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+  button:hover,.btn:hover{background:#343b48}
+  button.on{border-color:var(--acc);background:#233248}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+  label{display:block}
+  .meth{display:block;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0;cursor:pointer}
+  .meth:has(input:checked){border-color:var(--acc);background:#1c2635}
+  .meth b{font-weight:600}
+  .meth span{display:block;color:var(--dim);font-size:11.5px}
+  .sl{display:grid;grid-template-columns:118px 1fr 48px;gap:6px;align-items:center;margin:4px 0}
+  .sl output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  .sw{display:flex;gap:6px;margin:6px 0}
+  .sw button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid transparent}
+  .sw button.on{border-color:#fff;box-shadow:0 0 0 2px #000 inset}
+  #status,#stats{font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#14161a;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre-wrap;color:#b9c0cc}
+  #bar{height:4px;background:#2a2f39;border-radius:2px;margin-top:6px;overflow:hidden;display:none}
+  #bar i{display:block;height:100%;width:0;background:var(--acc)}
+  .hint{color:var(--dim);font-size:11.5px}
+  #drop{position:fixed;inset:0;left:340px;border:3px dashed var(--acc);background:#5aa2ff18;display:none;align-items:center;justify-content:center;font-size:20px;pointer-events:none}
+  .exrow{display:grid;grid-template-columns:18px 1fr 54px;gap:8px;align-items:center;margin:4px 0}
+  .exrow i{width:16px;height:16px;border-radius:50%;display:block}
+  .exrow input[type=text]{width:54px;background:#14161a;color:var(--txt);border:1px solid #3a4150;border-radius:5px;padding:3px 5px;font:inherit}
+  .exrow small{color:var(--dim);grid-column:2/4;margin-top:-2px}
+  input[type=color]{width:34px;height:24px;padding:0;border:1px solid #3a4150;border-radius:5px;background:none}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  #empty{position:fixed;left:calc(340px + (100vw - 340px)/2);top:50%;transform:translate(-50%,-50%);background:#1e2128;border:1px solid var(--line);border-radius:12px;padding:22px 26px;text-align:center;max-width:380px}
+  #empty .row{justify-content:center;margin-top:12px}
+  #toast{position:fixed;left:calc(340px + (100vw - 340px)/2);transform:translateX(-50%);bottom:28px;background:#000c;color:#fff;border:1px solid #fff3;border-radius:8px;padding:6px 14px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s}
+  #legend{position:fixed;right:14px;bottom:14px;background:#1e2128cc;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:11.5px;display:none}
+  #legend i{display:inline-block;width:120px;height:10px;vertical-align:middle;margin:0 6px;border-radius:5px;background:linear-gradient(90deg,#4d5466,#facc26,#e61a1a)}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm"
+}}
+</script>
+</head>
+<body>
+<div id="side">
+  <h1>Cavity Painter <small style="color:var(--dim);font-weight:400">prototype v0.7</small></h1>
+  <div class="sub">Сравнение трёх способов найти впадины + разметка цветов по ним</div>
+
+  <h2>Модель</h2>
+  <div class="row">
+    <label class="btn">Открыть STL / OBJ / 3MF<input id="file" type="file" accept=".stl,.obj,.3mf" hidden></label>
+  </div>
+  <div class="row">
+    <button id="t-fig">Тест: фигурка</button>
+    <button id="t-rock">Тест: камень</button>
+  </div>
+  <div class="hint">Можно перетащить файл на окно. Нужны нормали наружу (ориентация определяется по знаку объёма).</div>
+
+  <h2>Метрика cavity</h2>
+  <label class="meth"><input type="radio" name="m" value="dihedral" checked>
+    <b> 1. Вогнутые рёбра (dihedral)</b>
+    <span>Угол между гранями, только вогнутые. Мгновенно. Слеп к плавным впадинам.</span></label>
+  <label class="meth"><input type="radio" name="m" value="curvature">
+    <b> 2. Кривизна (cotangent)</b>
+    <span>Средняя кривизна по вершинам, вогнутая часть. Быстро. Ловит плавные впадины, чувствителен к шуму сетки.</span></label>
+  <label class="meth"><input type="radio" name="m" value="occlusion">
+    <b> 3. Occlusion (лучи + BVH)</b>
+    <span>Доля заблокированных лучей в радиусе R. Один просчёт на смену параметров.</span></label>
+
+  <div id="p-dihedral">
+    <div class="sl" title="Угол между гранями, при котором впадина считается максимальной (100%). Меньше = чувствительнее к мелким складкам."><span>Угол насыщения</span><input id="dh-cap" type="range" min="10" max="90" step="1" value="45"><output></output></div>
+  </div>
+  <div id="p-curvature" style="display:none">
+    <div class="sl" title="Сколько раз усреднять значения по соседним вершинам. Больше = меньше шума, мягче границы."><span>Сглаживание</span><input id="cv-sm" type="range" min="0" max="12" step="1" value="2"><output></output></div>
+  </div>
+  <div id="p-occlusion" style="display:none">
+    <div class="sl" title="Как далеко от точки искать препятствия (доля размера модели). Подбирай под ширину впадин."><span>Радиус R</span><input id="oc-r" type="range" min="0.01" max="0.2" step="0.005" value="0.06"><output></output></div>
+    <div class="sl" title="Больше = точнее, но дольше считается."><span>Лучей на вершину</span><input id="oc-n" type="range" min="8" max="64" step="8" value="24"><output></output></div>
+    <div class="sl" title="Усреднение по соседям после просчёта лучей."><span>Сглаживание</span><input id="oc-sm" type="range" min="0" max="8" step="1" value="1"><output></output></div>
+  </div>
+  <div id="bar"><i></i></div>
+
+  <h2>Показ</h2>
+  <div class="row" id="modes">
+    <button data-mode="heat">Heatmap (H)</button>
+    <button data-mode="seg" class="on">Сегменты (H)</button>
+    <button data-mode="plain">Серый</button>
+  </div>
+  <div class="sl" title="Только для показа: красные рёбра и статистика границы. На саму разметку не влияет."><span>Порог (показ)</span><input id="thr" type="range" min="0" max="1" step="0.01" value="0.35"><output></output></div>
+  <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wf"> Wireframe (W)</label><input type="color" id="wf-color" value="#000000" title="Цвет сетки"></div>
+  <div class="sl" title="Прозрачность сетки. Низкая = ненавязчиво."><span>Сетка, непрозр.</span><input id="wf-op" type="range" min="0.03" max="1" step="0.01" value="0.22"><output></output></div>
+  <label><input type="checkbox" id="ov-cav"> красные рёбра выше порога</label>
+  <label><input type="checkbox" id="ov-bnd" checked> чёрные границы сегментов</label>
+
+  <h2>Разметка</h2>
+  <div class="row" id="tools">
+    <button data-tool="seed" class="on">Семена (S)</button>
+    <button data-tool="cut">Разрез по впадине (L)</button>
+  </div>
+  <div class="sw" id="sw"></div>
+  <label id="pal-fil-row" style="display:none" title="Кнопки 1–6 и раскраска модели берут цвета филаментов из загруженного 3MF-проекта. Похожие филаменты (два белых) будут неразличимы: тогда выключи."><input type="checkbox" id="pal-fil"> цвета филаментов из 3MF</label>
+  <div id="cutpanel" style="display:none">
+    <div class="hint">Кликай точки вдоль впадины: путь между ними сам прилипает к ней. Замкнёшь кольцо (клик у первой точки или Enter), и модель разделится стеной. Потом в режиме «Семена» ткни в каждую часть: цвет зальёт её до разреза. Линии можно ставить встык (точка рядом с готовым разрезом цепляется к нему). <b>Shift+клик</b> по жёлтой линии стирает её (зафиксированный шов стирается по участкам между развилками).<br><b>Shift + колесо</b> (или клавиши [ и ]) меняет «Прилипание пути» прямо во время рисования, превью обновляется сразу.</div>
+    <div class="sl" title="Насколько путь тянется к впадинам. 0 = обычный кратчайший путь по рёбрам. Ступени мелкие около нуля. Shift+колесо или [ ]."><span>Прилипание пути</span><input id="cut-k" type="range" min="0" max="11" step="1" value="8"><output></output></div>
+    <div class="sl" title="Держит путь в узком коридоре вдоль прямого сечения между точками. Для разреза по ровной поверхности: поставь прилипание 0, выпрямление 1–3. 0 = выключено."><span>Выпрямление</span><input id="cut-s" type="range" min="0" max="10" step="0.5" value="0"><output></output></div>
+    <div class="sl" title="Точка клика смещается на самую глубокую впадину в этом радиусе (доля размера модели). 0 = точно куда кликнул."><span>Захват точки</span><input id="cut-snap" type="range" min="0" max="0.06" step="0.005" value="0.02"><output></output></div>
+    <label title="Путь тянется не только ко впадинам, но и к выпуклым рёбрам (острым граням, фаскам). Чувствительность задаёт «Угол насыщения» метрики 1: чтобы поймать едва заметные рёбра, уменьши его."><input type="checkbox" id="cut-convex"> липнуть и к выпуклым рёбрам</label>
+    <div class="row"><button id="cut-close">Замкнуть (Enter)</button><button id="cut-end">Закончить линию (Esc)</button></div>
+    <div class="row"><button id="cut-undo">Отменить точку (Z)</button><button id="cut-clear">Стереть все разрезы</button></div>
+  </div>
+  <div id="seedpanel">
+  <div class="row"><button id="brush">Кисть (B)</button><button id="undo">Отменить (Z)</button><button id="clear">Очистить</button></div>
+  <div class="hint">Цвет: клавиши 1–6. Клик по модели: семя. <b>Кисть (B)</b>: зажми левую кнопку и веди по модели, ставится линия семян; вращение в этом режиме правой кнопкой или левой с зажатым <b>пробелом</b>. Z / Cmd+Z отменяет весь мазок. «Очистить» тоже отменяется через Z. <b>R</b>: вернуть камеру. Shift+клик: удалить ближайшее семя. Цвета растут от семян и упираются во впадины, поэтому лучше ставить семя в центр области, а у границы линией вдоль неё.</div>
+  <div class="row"><button id="fz-all" title="Граница между разными цветами превращается в жёлтые линии (стены). Дальше семена, барьер и резкость уже не могут её сдвинуть.">Зафиксировать швы (F)</button><button id="fz-col" title="Только швы вокруг активного цвета (клавиши 1–6).">…вокруг активного цвета</button></div>
+  <div class="hint">Зафиксированный шов становится жёлтой линией: меняй параметры и семена для остальной модели, готовая часть не поплывёт. Линию можно стереть (Shift+клик по ней в режиме разреза) или достроить инструментом «Разрез» (L).</div>
+  <div class="sl" title="Цена пересечения впадины, в долях размера модели. Больше = цвет упирается во впадину и не перетекает через разрывы в ней. Не зависит от плотности сетки."><span>Барьер впадин</span><input id="lam" type="range" min="0" max="20" step="0.5" value="5"><output></output></div>
+  <div class="sl" title="Резкость барьера. Больше = барьером считаются только самые глубокие места, слабые впадины игнорируются."><span>Резкость</span><input id="gam" type="range" min="1" max="4" step="0.5" value="3"><output></output></div>
+
+  </div>
+
+  <h2>Экспорт</h2>
+  <div id="exrows" class="hint">Сначала раскрась модель (семена).</div>
+  <div class="row"><button id="ex-3mf">Скачать 3MF (paint_color)</button><button id="ex-obj">OBJ (группы)</button></div>
+  <div class="hint" id="ex-note"></div>
+
+  <h2>Статус</h2>
+  <div id="status">Загрузи модель или нажми «Тест».</div>
+  <h2>Качество границы</h2>
+  <div id="stats">—</div>
+</div>
+<div id="view"></div>
+<div id="drop">Отпусти файл</div>
+<div id="toast"></div>
+<div id="empty"><b>Cavity Painter</b><div class="hint" style="margin-top:6px">Перетащи STL / OBJ / 3MF на окно или выбери файл.</div><div class="row"><button id="e-open">Открыть файл</button><button id="e-fig">Тестовая фигурка</button></div></div>
+<div id="legend">cavity 0<i></i>1</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {unzipSync, zipSync, strFromU8, strToU8} from 'fflate';
+
+/*CORE*/
+
+/* ================= parsers ================= */
+function parseSTL(buf){
+  const dv=new DataView(buf);
+  if(buf.byteLength>=84){
+    const n=dv.getUint32(80,true);
+    if(84+50*n===buf.byteLength){
+      const s=new Float32Array(n*9);
+      for(let i=0;i<n;i++){const o=84+50*i+12;for(let k=0;k<9;k++)s[9*i+k]=dv.getFloat32(o+4*k,true);}
+      return s;
+    }
+  }
+  const text=new TextDecoder().decode(buf);
+  const re=/vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g;
+  const out=[];let m;
+  while((m=re.exec(text)))out.push(+m[1],+m[2],+m[3]);
+  if(out.length%9||!out.length)throw new Error('STL: не удалось прочитать треугольники');
+  return Float32Array.from(out);
+}
+function parseOBJ(text){
+  const v=[],out=[];
+  for(const line of text.split(/\r?\n/)){
+    if(line.charCodeAt(0)===118&&line.charCodeAt(1)===32){const p=line.trim().split(/\s+/);v.push(+p[1],+p[2],+p[3]);}
+    else if(line.charCodeAt(0)===102&&line.charCodeAt(1)===32){
+      const p=line.trim().split(/\s+/).slice(1).map(t=>{let i=parseInt(t.split('/')[0],10);return i>0?i-1:v.length/3+i;});
+      for(let k=1;k+1<p.length;k++)for(const i of [p[0],p[k],p[k+1]])out.push(v[3*i],v[3*i+1],v[3*i+2]);
+    }
+  }
+  if(!out.length)throw new Error('OBJ: нет граней');
+  return Float32Array.from(out);
+}
+const I4=()=>[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+function parseT(s){
+  if(!s)return I4();
+  const m=s.trim().split(/\s+/).map(Number);
+  if(m.length!==12||m.some(isNaN))return I4();
+  return [m[0],m[1],m[2],0, m[3],m[4],m[5],0, m[6],m[7],m[8],0, m[9],m[10],m[11],1];
+}
+function mul4(A,B){const R=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=A[4*i+k]*B[4*k+j];R[4*i+j]=s;}return R;}
+function parseModelXml(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  const unit=doc.documentElement.getAttribute('unit')||'millimeter';
+  const objects=new Map();
+  for(const o of doc.getElementsByTagName('object')){
+    const rec={mesh:null,components:[]};
+    const me=o.getElementsByTagName('mesh')[0];
+    if(me){
+      const vs=me.getElementsByTagName('vertex'),verts=new Float32Array(vs.length*3);
+      for(let i=0;i<vs.length;i++){verts[3*i]=+vs[i].getAttribute('x');verts[3*i+1]=+vs[i].getAttribute('y');verts[3*i+2]=+vs[i].getAttribute('z');}
+      const ts=me.getElementsByTagName('triangle'),tris=new Uint32Array(ts.length*3);
+      for(let i=0;i<ts.length;i++){tris[3*i]=+ts[i].getAttribute('v1');tris[3*i+1]=+ts[i].getAttribute('v2');tris[3*i+2]=+ts[i].getAttribute('v3');}
+      rec.mesh={verts,tris};
+    }
+    for(const c of o.getElementsByTagName('component'))
+      rec.components.push({objectid:c.getAttribute('objectid'),path:c.getAttribute('p:path')||c.getAttribute('path'),t:parseT(c.getAttribute('transform'))});
+    objects.set(o.getAttribute('id'),rec);
+  }
+  const items=[];
+  for(const it of doc.getElementsByTagName('item'))items.push({objectid:it.getAttribute('objectid'),t:parseT(it.getAttribute('transform'))});
+  return {objects,items,unit};
+}
+let lastTpl=null;
+const UNIT_MM={micron:0.001,millimeter:1,centimeter:10,meter:1000,inch:25.4,foot:304.8};
+function parse3MF(buf){
+  const files=unzipSync(new Uint8Array(buf));
+  lastTpl=files['Metadata/project_settings.config']||null;
+  const names=Object.keys(files);
+  const rootName=names.find(n=>n.toLowerCase()==='3d/3dmodel.model')||names.find(n=>n.toLowerCase().endsWith('.model'));
+  if(!rootName)throw new Error('3MF: нет .model файла');
+  const docs={};
+  const getDoc=path=>{
+    const want=path.replace(/^\//,'').toLowerCase();
+    const key=names.find(n=>n.toLowerCase()===want);
+    if(!key)return null;
+    if(!docs[key])docs[key]=parseModelXml(strFromU8(files[key]));
+    return docs[key];
+  };
+  const root=getDoc(rootName);
+  const chunks=[];let total=0;
+  const emit=(doc,id,M,depth)=>{
+    if(depth>8)return;
+    const o=doc.objects.get(id);if(!o)return;
+    if(o.mesh){
+      const {verts,tris}=o.mesh,out=new Float32Array(tris.length*3);
+      for(let i=0;i<tris.length;i++){
+        const v=tris[i]*3,x=verts[v],y=verts[v+1],z=verts[v+2];
+        out[3*i]=x*M[0]+y*M[4]+z*M[8]+M[12];
+        out[3*i+1]=x*M[1]+y*M[5]+z*M[9]+M[13];
+        out[3*i+2]=x*M[2]+y*M[6]+z*M[10]+M[14];
+      }
+      chunks.push(out);total+=out.length;
+    }
+    for(const c of o.components){
+      const d2=c.path?getDoc(c.path):doc;if(!d2)continue;
+      emit(d2,c.objectid,mul4(c.t,M),depth+1);
+    }
+  };
+  for(const it of root.items)emit(root,it.objectid,it.t,0);
+  if(!total){for(const id of root.objects.keys())emit(root,id,I4(),0);}
+  if(!total)throw new Error('3MF: в файле нет мешей');
+  const soup=new Float32Array(total);let off=0;
+  for(const c of chunks){soup.set(c,off);off+=c.length;}
+  const uf=UNIT_MM[root.unit]||1;
+  if(uf!==1)for(let i=0;i<soup.length;i++)soup[i]*=uf;
+  return soup;
+}
+
+/* ================= app ================= */
+const $=id=>document.getElementById(id);
+const PALETTE_DEF=['#e5484d','#3b82f6','#22c55e','#eab308','#a855f7','#f97316'];
+const PALETTE=[...PALETTE_DEF];
+const palRGB=[];
+const hexRGB=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+function syncPal(){palRGB.length=0;for(const h of PALETTE)palRGB.push(hexRGB(h));}
+syncPal();
+const S={topo:null,bvh:null,info:null,metric:'dihedral',mode:'seg',res:null,cache:{},serial:0,seeds:[],active:0,labels:null,stats:null,segMs:0,tool:'seed',wall:null,cuts:[],cur:null,preview:null,vMax:null,loadMs:{},name:''};
+
+// ---- three setup
+const view=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x14161a);
+const camera=new THREE.PerspectiveCamera(40,1,0.01,100);
+camera.up.set(0,0,1);camera.position.set(1.0,-1.5,0.8);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x404858,1.0));
+const dl=new THREE.DirectionalLight(0xffffff,1.6);camera.add(dl);dl.position.set(0.5,0.8,1);scene.add(camera);
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+let mesh=null,cavLines=null,bndLines=null,cutLines=null;const seedGroup=new THREE.Group();scene.add(seedGroup);
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+(function loop(){controls.update();renderer.render(scene,camera);requestAnimationFrame(loop);})();
+
+const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+function log(s){$('status').textContent=s;}
+function setBar(p){const b=$('bar');if(p==null){b.style.display='none';return;}b.style.display='block';b.firstElementChild.style.width=(p*100).toFixed(0)+'%';}
+
+// ---- sliders
+const K_LIST=[0,0.5,1,2,4,7,10,15,20,30,45,60];
+const getK=()=>K_LIST[+$('cut-k').value];
+const SL=[['dh-cap',v=>v+'°'],['cv-sm',v=>v],['oc-r',v=>(+v).toFixed(3)],['oc-n',v=>v],['oc-sm',v=>v],['thr',v=>(+v).toFixed(2)],['lam',v=>(+v).toFixed(1)],['wf-op',v=>(+v).toFixed(2)],['cut-k',v=>K_LIST[+v]],['cut-s',v=>(+v).toFixed(1)],['cut-snap',v=>(+v).toFixed(3)],['gam',v=>(+v).toFixed(1)]];
+for(const [id,fmt] of SL){const el=$(id),o=el.parentElement.querySelector('output');const upd=()=>o.textContent=fmt(el.value);el.addEventListener('input',upd);upd();}
+const P=()=>({dihedral:{cap:+$('dh-cap').value},curvature:{smooth:+$('cv-sm').value},occlusion:{radius:+$('oc-r').value,rays:+$('oc-n').value,smooth:+$('oc-sm').value}});
+
+// ---- palette
+for(let i=0;i<PALETTE.length;i++){
+  const b=document.createElement('button');b.style.background=PALETTE[i];b.title='Цвет '+(i+1)+' (клавиша '+(i+1)+')';b.textContent=i+1;b.style.color='#000';b.style.fontWeight='700';
+  b.onclick=()=>setActive(i);
+  $('sw').appendChild(b);
+}
+function applyPalette(){
+  const use=$('pal-fil').checked&&S.filColors;
+  for(let i=0;i<PALETTE.length;i++){const h=use&&S.filColors[i]?String(S.filColors[i]).slice(0,7):PALETTE_DEF[i];PALETTE[i]=/^#[0-9a-fA-F]{6}$/.test(h)?h:PALETTE_DEF[i];}
+  syncPal();
+  [...$('sw').children].forEach((b,i)=>{b.style.background=PALETTE[i];const [r,g,bb]=palRGB[i];b.style.color=(0.2126*r+0.7152*g+0.0722*bb)<0.35?'#fff':'#000';});
+  S.exKey='';rebuildSeedMarkers();refreshVisual();
+}
+function setActive(i){S.active=i;[...$('sw').children].forEach((c,j)=>c.classList.toggle('on',j===i));}
+setActive(0);
+
+// ---- loading
+async function loadSoup(soup,name,tpl){
+  S.serial++;setBar(null);
+  log('Загрузка '+name+'…');await nextFrame();
+  const t0=performance.now();
+  const w=weldSoup(soup);const t1=performance.now();
+  const topo=buildTopology(w.pos,w.idx);const t2=performance.now();
+  const bvh=buildBVH(w.pos,w.idx);const t3=performance.now();
+  S.topo=topo;S.bvh=bvh;S.info=w;S.cache={};S.res=null;S.seeds=[];S.labels=null;S.stats=null;S.name=name;S.cuts=[];S.cur=null;S.wall=null;S.vMax=null;S.preview=null;S.cf=null;S.template=tpl||null;S.exKey='';
+  S.filColors=null;try{if(tpl)S.filColors=JSON.parse(strFromU8(tpl)).filament_colour||null;}catch(_){}
+  $('pal-fil-row').style.display=S.filColors?'':'none';if(!S.filColors)$('pal-fil').checked=false;
+  S.loadMs={weld:t1-t0,topo:t2-t1,bvh:t3-t2};
+  $('empty').style.display='none';
+  buildDisplay(topo);
+  let open=0;for(let e=0;e<topo.E;e++)if(topo.ef1[e]<0)open++;
+  S.meshNote=`${name}\nV ${topo.V.toLocaleString()}  F ${topo.F.toLocaleString()}  E ${topo.E.toLocaleString()}\n`+
+    `открытых рёбер: ${open}${open?'  (сетка не замкнута!)':''}  Эйлер: ${topo.V-topo.E+topo.F}\n`+
+    (w.flipped?'нормали были внутрь — перевёрнуты\n':'')+(w.droppedFaces?`отброшено вырожденных граней: ${w.droppedFaces}\n`:'')+
+    `загрузка: weld ${S.loadMs.weld.toFixed(0)} мс, topo ${S.loadMs.topo.toFixed(0)} мс, BVH ${S.loadMs.bvh.toFixed(0)} мс`;
+  resetView();
+  rebuildWire();S.wallCount=0;S.wallVerts=[];rebuildSeedMarkers();rebuildCutMarkers();clearPreview();
+  await computeMetric();
+}
+function buildDisplay(topo){
+  const {F,idx,pos,vn}=topo;
+  const Pp=new Float32Array(F*9),N=new Float32Array(F*9);
+  for(let f=0;f<F;f++)for(let k=0;k<3;k++){const v=idx[3*f+k];for(let a=0;a<3;a++){Pp[9*f+3*k+a]=pos[3*v+a];N[9*f+3*k+a]=vn[3*v+a];}}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(Pp,3));
+  g.setAttribute('normal',new THREE.BufferAttribute(N,3));
+  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(F*9),3));
+  g.computeBoundingSphere();
+  if(mesh){scene.remove(mesh);mesh.geometry.dispose();}
+  mesh=new THREE.Mesh(g,mat);scene.add(mesh);
+}
+async function openFile(file){
+  try{
+    const ext=file.name.split('.').pop().toLowerCase();
+    const buf=await file.arrayBuffer();
+    let soup;lastTpl=null;
+    if(ext==='stl')soup=parseSTL(buf);
+    else if(ext==='obj')soup=parseOBJ(new TextDecoder().decode(buf));
+    else if(ext==='3mf')soup=parse3MF(buf);
+    else throw new Error('Формат .'+ext+' не поддерживается');
+    await loadSoup(soup,file.name,ext==='3mf'?lastTpl:null);
+  }catch(err){log('Ошибка: '+err.message);console.error(err);}
+}
+$('file').addEventListener('change',e=>{if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';});
+$('t-fig').onclick=()=>loadSoup(makeFigurineSoup(),'test: фигурка');
+$('t-rock').onclick=()=>loadSoup(makeRockSoup(),'test: камень');
+addEventListener('dragover',e=>{e.preventDefault();$('drop').style.display='flex';});
+addEventListener('dragleave',e=>{if(e.relatedTarget===null)$('drop').style.display='none';});
+addEventListener('drop',e=>{e.preventDefault();$('drop').style.display='none';if(e.dataTransfer.files[0])openFile(e.dataTransfer.files[0]);});
+
+// ---- metric
+async function computeMetric(){
+  const t=S.topo;if(!t)return;
+  const m=S.metric,params=P()[m],sig=m+JSON.stringify(params);
+  if(S.cache[sig]){S.res=S.cache[sig];afterMetric();return;}
+  const my=++S.serial;
+  log(S.meshNote+'\n\nСчитаю метрику: '+m+'…');await nextFrame();
+  const t0=performance.now();let r;
+  if(m==='dihedral')r=metricDihedral(t,params.cap);
+  else if(m==='curvature')r=metricCurvature(t,params.smooth);
+  else{setBar(0);r=await metricOcclusion(t,S.bvh,params.radius,params.rays,params.smooth,p=>setBar(p),()=>my!==S.serial);setBar(null);}
+  if(!r||my!==S.serial)return;
+  r.ms=performance.now()-t0;
+  const keys=Object.keys(S.cache);if(keys.length>=6)delete S.cache[keys[0]];
+  S.cache[sig]=r;S.res=r;afterMetric();
+}
+function afterMetric(){
+  S.vMax=null;recutAll();
+}
+let tmr=null;const debounce=(fn,ms)=>{clearTimeout(tmr);tmr=setTimeout(fn,ms);};
+document.querySelectorAll('input[name=m]').forEach(r=>r.addEventListener('change',()=>{
+  S.metric=r.value;for(const k of ['dihedral','curvature','occlusion'])$('p-'+k).style.display=k===S.metric?'':'none';computeMetric();
+}));
+for(const id of ['dh-cap','cv-sm'])$(id).addEventListener('input',()=>debounce(computeMetric,60));
+for(const id of ['oc-r','oc-n','oc-sm'])$(id).addEventListener('change',computeMetric);
+
+// ---- segmentation
+function runSeg(){
+  if(!S.res||!S.seeds.length){S.labels=null;S.stats=null;return;}
+  const t0=performance.now();
+  S.labels=segmentFaces(S.topo,S.res.eN,S.seeds.map(s=>s.face),S.seeds.map(s=>s.label),+$('lam').value,+$('gam').value,S.wall);
+  S.segMs=performance.now()-t0;
+  S.stats=boundaryStats(S.topo,S.labels,S.res.eN,+$('thr').value);
+}
+for(const id of ['lam','gam'])$(id).addEventListener('input',()=>debounce(()=>{runSeg();refreshVisual();},40));
+$('thr').addEventListener('input',()=>debounce(()=>{if(S.labels)S.stats=boundaryStats(S.topo,S.labels,S.res.eN,+$('thr').value);refreshVisual();},30));
+for(const id of ['ov-cav','ov-bnd'])$(id).addEventListener('change',refreshVisual);
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));refreshVisual();});
+
+// ---- visuals
+function heatColor(v,o,i){
+  let r,g,b;
+  if(v<0.5){const u=v*2;r=0.30+(0.98-0.30)*u;g=0.33+(0.80-0.33)*u;b=0.40+(0.15-0.40)*u;}
+  else{const u=(v-0.5)*2;r=0.98+(0.90-0.98)*u;g=0.80+(0.10-0.80)*u;b=0.15+(0.10-0.15)*u;}
+  o[i]=r;o[i+1]=g;o[i+2]=b;
+}
+function refreshVisual(){
+  const t=S.topo;if(!t||!mesh)return;
+  const col=mesh.geometry.attributes.color,a=col.array,{F,idx}=t,res=S.res;
+  const mode=S.mode;
+  $('legend').style.display=mode==='heat'?'block':'none';
+  for(let f=0;f<F;f++){
+    for(let k=0;k<3;k++){
+      const i=9*f+3*k;
+      if(mode==='heat'&&res){
+        const v=res.fN?res.fN[f]:res.vN[idx[3*f+k]];heatColor(v,a,i);
+      }else if(mode==='seg'&&S.labels&&S.labels[f]!==255){
+        const c=palRGB[S.labels[f]%palRGB.length];a[i]=c[0];a[i+1]=c[1];a[i+2]=c[2];
+      }else{a[i]=0.80;a[i+1]=0.81;a[i+2]=0.84;}
+    }
+  }
+  col.needsUpdate=true;
+  // overlays
+  for(const l of [cavLines,bndLines,cutLines])if(l){scene.remove(l);l.geometry.dispose();l.material.dispose();}
+  cavLines=bndLines=cutLines=null;
+  const {E,ea,eb,ef0,ef1,pos}=t;
+  if($('ov-cav').checked&&res){
+    const thr=+$('thr').value,arr=[];
+    for(let e=0;e<E;e++)if(res.eN[e]>=thr){const a1=ea[e]*3,b1=eb[e]*3;arr.push(pos[a1],pos[a1+1],pos[a1+2],pos[b1],pos[b1+1],pos[b1+2]);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(arr),3));
+    cavLines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xff2a2a}));scene.add(cavLines);
+  }
+  if($('ov-bnd').checked&&S.labels){
+    const L=S.labels,arr=[];
+    for(let e=0;e<E;e++){const f=ef0[e],g2=ef1[e];if(g2<0)continue;if(L[f]!==L[g2]&&L[f]!==255&&L[g2]!==255){const a1=ea[e]*3,b1=eb[e]*3;arr.push(pos[a1],pos[a1+1],pos[a1+2],pos[b1],pos[b1+1],pos[b1+2]);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(arr),3));
+    bndLines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x000000}));scene.add(bndLines);
+  }
+  if(S.wall){
+    const arr=[];
+    for(let e=0;e<E;e++)if(S.wall[e]){const a1=ea[e]*3,b1=eb[e]*3;arr.push(pos[a1],pos[a1+1],pos[a1+2],pos[b1],pos[b1+1],pos[b1+2]);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(arr),3));
+    cutLines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffd400}));scene.add(cutLines);
+  }
+  // text
+  let st=S.meshNote||'';
+  if(res)st+=`\n\nметрика ${S.metric}: ${res.ms.toFixed(0)} мс`+(res.ref?` (норм. по p98 = ${res.ref.toExponential(2)})`:'');
+  if(S.labels)st+=`\nсегментация: ${S.segMs.toFixed(0)} мс, семян ${S.seeds.length}`;
+  log(st);
+  renderExportPanel();updateButtons();
+  const sd=$('stats');
+  if(S.stats&&S.stats.n){
+    const s=S.stats,r=s.meshMean>0?s.meanCav/s.meshMean:0;
+    sd.textContent=`рёбер границы: ${s.n}\nдлина: ${s.length.toFixed(3)} (диагональ=1)\ncavity на границе: ${s.meanCav.toFixed(2)}\ncavity в среднем по модели: ${s.meshMean.toFixed(2)}\nграница в ${r>0?r.toFixed(1):'—'}× «впаднее» среднего\nдлина границы выше порога: ${(s.fracHigh*100).toFixed(0)}%`;
+  }else sd.textContent=S.seeds.length?'Нужно минимум два разных цвета семян.':(S.wallCount?'Разрез есть. Нажми S (инструмент «Семена») и ткни в каждую часть: цвет зальёт её до разреза.':'Поставь семена (клик по модели).');
+  if(S.wallCount&&res){
+    let Lw=0,Lcw=0,La=0,Lca=0;
+    for(let e=0;e<E;e++){const l=t.elen[e];La+=l;Lca+=l*res.eN[e];if(S.wall[e]){Lw+=l;Lcw+=l*res.eN[e];}}
+    const mw=Lw?Lcw/Lw:0,ma=La?Lca/La:0;
+    sd.textContent+=`\n\nразрез: ${S.wallCount} рёбер, длина ${Lw.toFixed(3)}\ncavity на разрезе: ${mw.toFixed(2)} (по модели ${ma.toFixed(2)})`;
+  }
+}
+
+// ---- seeds + picking
+let seedInst=null;
+function rebuildSeedMarkers(){
+  if(seedInst){seedGroup.remove(seedInst);seedInst.geometry.dispose();seedInst.material.dispose();seedInst.dispose();seedInst=null;}
+  if(!S.topo||!S.seeds.length)return;
+  const {fc,fn}=S.topo,n=S.seeds.length;
+  seedInst=new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045,10,8),new THREE.MeshBasicMaterial(),n);
+  const m4=new THREE.Matrix4(),c=new THREE.Color();
+  S.seeds.forEach((s,i)=>{
+    m4.makeTranslation(fc[3*s.face]+fn[3*s.face]*0.004,fc[3*s.face+1]+fn[3*s.face+1]*0.004,fc[3*s.face+2]+fn[3*s.face+2]*0.004);
+    seedInst.setMatrixAt(i,m4);seedInst.setColorAt(i,c.set(PALETTE[s.label]));
+  });
+  seedInst.frustumCulled=false;
+  seedGroup.add(seedInst);
+}
+function seedsChanged(){rebuildSeedMarkers();runSeg();refreshVisual();}
+let strokeId=0,seedBackup=null,cutBackup=null;
+function undoSeed(){
+  if(!S.seeds.length){if(seedBackup){S.seeds=seedBackup;seedBackup=null;toast('Семена восстановлены');seedsChanged();}return;}
+  const st=S.seeds[S.seeds.length-1].stroke;
+  if(st)while(S.seeds.length&&S.seeds[S.seeds.length-1].stroke===st)S.seeds.pop();else S.seeds.pop();
+  seedsChanged();
+}
+$('undo').onclick=undoSeed;
+$('clear').onclick=()=>{if(S.seeds.length){seedBackup=S.seeds;toast('Очищено. Z вернёт');}S.seeds=[];seedsChanged();};
+let down=null,painting=false,lastP=null;
+function pickAt(e){
+  const rect=renderer.domElement.getBoundingClientRect();
+  const ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height*2-1));
+  const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
+  const o=rc.ray.origin,d=rc.ray.direction;
+  const h=rayClosest(S.bvh,o.x,o.y,o.z,d.x,d.y,d.z);
+  if(!h)return null;
+  h.p=[o.x+d.x*h.t,o.y+d.y*h.t,o.z+d.z*h.t];return h;
+}
+function setBrush(on){
+  S.brush=on;$('brush').classList.toggle('on',on);
+  controls.mouseButtons={LEFT:on?-1:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:on?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN};
+  renderer.domElement.style.cursor=on?'crosshair':'';
+}
+$('brush').onclick=()=>setBrush(!S.brush);
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+const BRUSH_STEP=0.012;
+renderer.domElement.addEventListener('pointerdown',e=>{
+  down={x:e.clientX,y:e.clientY};
+  if(S.brush&&S.bvh&&e.button===0&&!e.shiftKey&&!spaceRot){
+    const h=pickAt(e);
+    if(h){painting=true;lastP=h.p;strokeId++;S.seeds.push({face:h.face,label:S.active,stroke:strokeId});rebuildSeedMarkers();renderer.domElement.setPointerCapture(e.pointerId);}
+  }
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!painting)return;
+  const h=pickAt(e);if(!h)return;
+  if(Math.hypot(h.p[0]-lastP[0],h.p[1]-lastP[1],h.p[2]-lastP[2])<BRUSH_STEP)return;
+  lastP=h.p;S.seeds.push({face:h.face,label:S.active,stroke:strokeId});rebuildSeedMarkers();
+});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(painting){painting=false;down=null;seedsChanged();return;}
+  if(!down||!S.bvh||e.button!==0)return;
+  const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;
+  if(moved>5||S.brush&&!e.shiftKey||spaceRot)return;
+  const h=pickAt(e);if(!h)return;
+  if(S.tool==='cut'){if(e.shiftKey)eraseCutAt(h);else onCutClick(h);return;}
+  if(e.shiftKey){
+    const {fc}=S.topo;let bi=-1,bd=0.04;
+    S.seeds.forEach((s,i)=>{const dd=Math.hypot(fc[3*s.face]-h.p[0],fc[3*s.face+1]-h.p[1],fc[3*s.face+2]-h.p[2]);if(dd<bd){bd=dd;bi=i;}});
+    if(bi>=0)S.seeds.splice(bi,1);
+  }else S.seeds.push({face:h.face,label:S.active});
+  seedsChanged();
+});
+function resetView(){camera.position.set(1.0,-1.5,0.8);controls.target.set(0,0,0);controls.update();}
+let spaceRot=false;
+function setSpace(on){
+  if(spaceRot===on)return;spaceRot=on;
+  if(S.brush)controls.mouseButtons={LEFT:on?THREE.MOUSE.ROTATE:-1,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};
+}
+addEventListener('keyup',e=>{if(e.code==='Space')setSpace(false);});
+addEventListener('blur',()=>setSpace(false));
+addEventListener('keydown',e=>{
+  const tg=e.target;
+  if(tg&&(tg.tagName==='INPUT'&&/^(text|number|search)$/i.test(tg.type)||tg.tagName==='TEXTAREA'))return;
+  if(e.code==='Space'){e.preventDefault();setSpace(true);return;}
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'&&!e.shiftKey){e.preventDefault();if(S.tool==='cut')undoCut();else undoSeed();return;}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k>='1'&&k<='6'){setActive(+k-1);}
+  else if(k==='w'){$('wf').checked=!$('wf').checked;rebuildWire();}
+  else if(k==='f')freezeSeams(-1);
+  else if(k==='s')setTool('seed');
+  else if(k==='l')setTool('cut');
+  else if(k==='b'&&S.tool==='seed')setBrush(!S.brush);
+  else if(k==='z'){if(S.tool==='cut')undoCut();else undoSeed();}
+  else if(k==='r')resetView();
+  else if(k==='enter'&&S.tool==='cut'){e.preventDefault();closeLoop();}
+  else if(k==='escape'&&S.tool==='cut')finishLine();
+  else if(k==='h'){S.mode=S.mode==='seg'?'heat':'seg';document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x.dataset.mode===S.mode));refreshVisual();}
+});
+
+/* ================= live-wire cut tool ================= */
+let cutMarkers=null,previewLine=null,lastPrev=0;
+function cutField(){
+  const res=S.res;
+  if(!$('cut-convex').checked)return res.eN;
+  const cap=+$('dh-cap').value;
+  if(!S.cf||S.cf.res!==res||S.cf.cap!==cap){
+    const eU=unsignedDihedral(S.topo,cap),arr=new Float32Array(res.eN.length);
+    for(let i=0;i<arr.length;i++)arr[i]=Math.max(res.eN[i],eU[i]);
+    S.cf={res,cap,arr};
+  }
+  return S.cf.arr;
+}
+const pathFor=(a,b)=>shortestEdgePath(S.topo,cutField(),a,b,getK(),+$('cut-s').value);
+let toastTimer=null;
+function toast(msg){const el=$('toast');el.textContent=msg;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1100);}
+function ensureVMax(){if(!S.vMax&&S.res)S.vMax=vertexMaxCavity(S.topo,S.res.eN);return S.vMax;}
+function rebuildWalls(){
+  const t=S.topo;if(!t)return;
+  const wall=new Uint8Array(t.E),wv=new Set();let n=0;
+  const add=st=>{for(const seg of st.segs)for(const e of seg)if(!wall[e]){wall[e]=1;n++;wv.add(t.ea[e]);wv.add(t.eb[e]);}};
+  S.cuts.forEach(add);if(S.cur)add(S.cur);
+  S.wall=n?wall:null;S.wallCount=n;S.wallVerts=[...wv];
+}
+function cutVertexFromHit(h){
+  const t=S.topo,{idx,pos}=t;
+  let bv=-1,bd=1e9;
+  for(let k=0;k<3;k++){const v=idx[3*h.face+k];const d=Math.hypot(pos[3*v]-h.p[0],pos[3*v+1]-h.p[1],pos[3*v+2]-h.p[2]);if(d<bd){bd=d;bv=v;}}
+  const r=+$('cut-snap').value;
+  let v=r>0?snapToCavity(t,ensureVMax(),h.p[0],h.p[1],h.p[2],bv,r):bv;
+  // join an existing cut / the first point when close
+  let jd=0.015,jv=-1;
+  for(const u of S.wallVerts||[]){const d=Math.hypot(pos[3*u]-pos[3*v],pos[3*u+1]-pos[3*v+1],pos[3*u+2]-pos[3*v+2]);if(d<jd){jd=d;jv=u;}}
+  if(jv>=0)v=jv;
+  return v;
+}
+function rebuildCutMarkers(){
+  if(cutMarkers){scene.remove(cutMarkers);cutMarkers.geometry.dispose();cutMarkers.material.dispose();cutMarkers.dispose();cutMarkers=null;}
+  if(!S.cur||!S.topo)return;
+  const {pos}=S.topo,n=S.cur.pts.length;
+  cutMarkers=new THREE.InstancedMesh(new THREE.SphereGeometry(0.0028,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,depthWrite:false}),n);
+  const m4=new THREE.Matrix4();
+  const cY=new THREE.Color(0xffd400),cG=new THREE.Color(0x22ff66);
+  S.cur.pts.forEach((v,i)=>{m4.makeTranslation(pos[3*v],pos[3*v+1],pos[3*v+2]);if(i===0&&S.closing)m4.scale(new THREE.Vector3(2.2,2.2,2.2)).setPosition(pos[3*v],pos[3*v+1],pos[3*v+2]);cutMarkers.setMatrixAt(i,m4);cutMarkers.setColorAt(i,i===0&&S.closing?cG:cY);});
+  cutMarkers.frustumCulled=false;scene.add(cutMarkers);
+}
+function clearPreview(){if(previewLine){scene.remove(previewLine);previewLine.geometry.dispose();previewLine.material.dispose();previewLine=null;}}
+function drawPreview(edges){
+  clearPreview();if(!edges||!edges.length)return;
+  const {ea,eb,pos}=S.topo,arr=[];
+  for(const e of edges){const a=ea[e]*3,b=eb[e]*3;arr.push(pos[a],pos[a+1],pos[a+2],pos[b],pos[b+1],pos[b+2]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(arr),3));
+  previewLine=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff}));scene.add(previewLine);
+}
+function recutAll(){rebuildWalls();runSeg();refreshVisual();rebuildCutMarkers();}
+function commitCut(){S.closing=false;clearPreview();recutAll();}
+function onCutClick(h){
+  if(!S.res)return;
+  const v=cutVertexFromHit(h);
+  if(!S.cur){S.cur={pts:[v],segs:[]};commitCut();return;}
+  const last=S.cur.pts[S.cur.pts.length-1];
+  if(v===last)return;
+  const p=pathFor(last,v);
+  if(!p){log('Нет пути между точками (разные части сетки).');return;}
+  S.cur.pts.push(v);S.cur.segs.push(p.edges);
+  if(v===S.cur.pts[0]&&S.cur.pts.length>=4){S.cur.closed=true;S.cuts.push(S.cur);S.cur=null;}
+  commitCut();
+}
+function closeLoop(){
+  if(!S.cur||S.cur.pts.length<3)return;
+  const p=pathFor(S.cur.pts[S.cur.pts.length-1],S.cur.pts[0]);
+  if(!p)return;
+  S.cur.pts.push(S.cur.pts[0]);S.cur.segs.push(p.edges);S.cur.closed=true;S.cuts.push(S.cur);S.cur=null;commitCut();
+}
+function finishLine(){if(!S.cur)return;if(S.cur.pts.length>=2)S.cuts.push(S.cur);S.cur=null;commitCut();}
+function undoCut(){
+  if(!S.cur&&!S.cuts.length&&cutBackup){S.cuts=cutBackup;cutBackup=null;toast('Разрезы восстановлены');commitCut();return;}
+  if(S.cur){S.cur.pts.pop();S.cur.segs.pop();if(!S.cur.pts.length)S.cur=null;}
+  else if(S.cuts.length){const g=S.cuts.pop().grp;if(g)while(S.cuts.length&&S.cuts[S.cuts.length-1].grp===g)S.cuts.pop();}
+  commitCut();
+}
+function clearCuts(){if(S.cuts.length){cutBackup=S.cuts;toast('Стёрто. Z вернёт');}S.cuts=[];S.cur=null;commitCut();}
+let freezeGrp=0;
+function freezeSeams(onlyLabel){
+  if(!S.labels){toast('Сначала раскрась модель семенами');return;}
+  const t=S.topo,L=S.labels,{E,ef0,ef1,ea,eb}=t;
+  const adj=new Map(),B=[];
+  for(let e=0;e<E;e++){
+    const f=ef0[e],g=ef1[e];if(g<0)continue;
+    const a=L[f],b=L[g];if(a===b||a===255||b===255)continue;
+    if(onlyLabel>=0&&a!==onlyLabel&&b!==onlyLabel)continue;
+    if(S.wall&&S.wall[e])continue;
+    B.push(e);
+    for(const v of [ea[e],eb[e]]){let l=adj.get(v);if(!l){l=[];adj.set(v,l);}l.push(e);}
+  }
+  if(!B.length){toast('Нет незафиксированных швов');return;}
+  const used=new Set(),chains=[];
+  const other=(e,v)=>ea[e]===v?eb[e]:ea[e];
+  const walk=(v0,e0)=>{
+    const edges=[],ve=[v0];let v=v0,e=e0;
+    while(e!==undefined&&!used.has(e)){
+      used.add(e);edges.push(e);v=other(e,v);ve.push(v);
+      const l=adj.get(v);if(l.length!==2)break;
+      e=l[0]===e?l[1]:l[0];
+    }
+    chains.push({edges,a:v0,b:v});
+  };
+  for(const [v,l] of adj)if(l.length!==2)for(const e of l)if(!used.has(e))walk(v,e);
+  for(const [v,l] of adj)for(const e of l)if(!used.has(e))walk(v,e);   // pure loops
+  const grp=++freezeGrp;
+  for(const c of chains)S.cuts.push({pts:[c.a,c.b],segs:[c.edges],closed:c.a===c.b,grp});
+  toast(`Зафиксировано: ${B.length} рёбер, ${chains.length} участков`);
+  commitCut();
+}
+function eraseCutAt(h){
+  const t=S.topo,{ea,eb,pos}=t;let bi=-1,bd=0.03;
+  S.cuts.forEach((c,i)=>{for(const seg of c.segs)for(const e of seg){
+    const a=ea[e]*3,b=eb[e]*3;
+    const d=Math.hypot((pos[a]+pos[b])/2-h.p[0],(pos[a+1]+pos[b+1])/2-h.p[1],(pos[a+2]+pos[b+2])/2-h.p[2]);
+    if(d<bd){bd=d;bi=i;}
+  }});
+  if(bi<0){toast('Рядом нет линии');return;}
+  S.cuts.splice(bi,1);toast('Линия стёрта');commitCut();
+}
+$('fz-all').onclick=()=>freezeSeams(-1);
+$('fz-col').onclick=()=>freezeSeams(S.active);
+function updateButtons(){
+  const lab=!!S.labels,cur=!!S.cur;
+  for(const id of ['ex-3mf','ex-obj','fz-all','fz-col'])$(id).disabled=!lab;
+  $('cut-close').disabled=!(cur&&S.cur.pts.length>=3);$('cut-end').disabled=!cur;
+  $('cut-undo').disabled=!(cur||S.cuts.length||cutBackup);$('cut-clear').disabled=!S.cuts.length&&!cur;
+  $('undo').disabled=!(S.seeds.length||seedBackup);$('clear').disabled=!S.seeds.length;
+}
+function setTool(tool){
+  S.tool=tool;
+  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
+  $('cutpanel').style.display=tool==='cut'?'':'none';$('seedpanel').style.display=tool==='seed'?'':'none';
+  if(tool==='cut')setBrush(false);
+  renderer.domElement.style.cursor=tool==='cut'?'crosshair':'';
+  clearPreview();
+}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('cut-close').onclick=closeLoop;$('cut-end').onclick=finishLine;$('cut-undo').onclick=undoCut;$('cut-clear').onclick=clearCuts;
+let lastMouse=null;
+function updatePreview(){
+  if(S.tool!=='cut'||!S.cur||!S.res||!lastMouse){clearPreview();return;}
+  const h=pickAt(lastMouse);if(!h){clearPreview();return;}
+  const v=cutVertexFromHit(h),last=S.cur.pts[S.cur.pts.length-1];
+  const closing=v===S.cur.pts[0]&&S.cur.pts.length>=3;
+  if(closing!==S.closing){S.closing=closing;if(closing)toast('Клик: замкнуть кольцо');rebuildCutMarkers();}
+  if(v===last){clearPreview();return;}
+  const p=pathFor(last,v);
+  drawPreview(p&&p.edges);
+}
+renderer.domElement.addEventListener('pointermove',e=>{
+  lastMouse={clientX:e.clientX,clientY:e.clientY};
+  if(S.tool!=='cut'||e.buttons!==0)return;
+  const now=performance.now();if(now-lastPrev<60)return;lastPrev=now;
+  updatePreview();
+});
+for(const id of ['cut-k','cut-s','cut-snap'])$(id).addEventListener('input',updatePreview);
+$('cut-convex').addEventListener('change',updatePreview);
+function stepK(d){
+  const el=$('cut-k'),nv=Math.max(0,Math.min(K_LIST.length-1,+el.value+d));
+  if(nv===+el.value)return;
+  el.value=nv;el.dispatchEvent(new Event('input'));toast('Прилипание пути: '+getK());
+}
+let wheelAcc=0;
+view.addEventListener('wheel',e=>{
+  if(S.tool!=='cut'||!e.shiftKey)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  wheelAcc+=(e.deltaY||e.deltaX);
+  if(Math.abs(wheelAcc)>=40){stepK(wheelAcc<0?1:-1);wheelAcc=0;}
+},{capture:true,passive:false});
+addEventListener('keydown',e=>{
+  if(S.tool!=='cut')return;
+  if(e.key==='[')stepK(-1);else if(e.key===']')stepK(1);
+});
+
+/* ================= wireframe ================= */
+let wire=null;
+function rebuildWire(){
+  if(wire){scene.remove(wire);wire.geometry.dispose();wire.material.dispose();wire=null;}
+  if(!S.topo||!$('wf').checked)return;
+  const {E,ea,eb,pos}=S.topo,ix=new Uint32Array(E*2);
+  for(let e=0;e<E;e++){ix[2*e]=ea[e];ix[2*e+1]=eb[e];}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(ix,1));
+  wire=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:$('wf-color').value,transparent:true,opacity:+$('wf-op').value,depthWrite:false}));
+  wire.frustumCulled=false;scene.add(wire);
+}
+function updateWireStyle(){if(wire){wire.material.color.set($('wf-color').value);wire.material.opacity=+$('wf-op').value;}}
+$('wf').addEventListener('change',rebuildWire);
+$('wf-color').addEventListener('input',updateWireStyle);$('wf-op').addEventListener('input',updateWireStyle);
+
+/* ================= export ================= */
+const PAINT_CODES=['4','8','0C','1C','2C','3C'];   // 1-4 as in the skill fixture; 5-6 extrapolated, UNVERIFIED
+S.codes={};
+function labelCounts(){
+  const c=new Array(PALETTE.length).fill(0);
+  if(S.labels)for(let i=0;i<S.labels.length;i++){const l=S.labels[i];if(l<c.length)c[l]++;}
+  return c;
+}
+function renderExportPanel(){
+  const el=$('exrows');
+  if(!S.labels){if(S.exKey!=='none'){el.className='hint';el.textContent='Сначала раскрась модель (семена).';S.exKey='none';}$('ex-note').textContent='';return;}
+  const cnt=labelCounts(),tot=S.topo.F;
+  const used=cnt.map((n,i)=>n?i:-1).filter(i=>i>=0);
+  const key=used.join(',')+'|'+(S.filColors?S.filColors.join(','):'');
+  if(key!==S.exKey){
+    S.exKey=key;el.className='';el.innerHTML='';
+    for(const l of used){
+      if(S.codes[l]===undefined)S.codes[l]=PAINT_CODES[l];
+      const row=document.createElement('div');row.className='exrow';
+      const fc=S.filColors&&S.filColors[l]?` &nbsp;<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${S.filColors[l]};vertical-align:middle"></span> ${S.filColors[l]}`:'';
+      row.innerHTML=`<i style="background:${PALETTE[l]}"></i><span class="pc">цвет ${l+1}</span><input type="text" data-l="${l}" value="${S.codes[l]}" title="Значение paint_color в 3MF"><small>слот ${l+1} проекта${fc}</small>`;
+      el.appendChild(row);
+    }
+    el.querySelectorAll('input[type=text]').forEach(inp=>inp.addEventListener('input',()=>{S.codes[+inp.dataset.l]=inp.value.trim();}));
+  }
+  el.querySelectorAll('.pc').forEach((sp,i)=>{const l=used[i];sp.textContent=`цвет ${l+1}: ${(cnt[l]/tot*100).toFixed(1)}%`;});
+  const unl=S.labels.reduce((a,l)=>a+(l===255),0);
+  $('ex-note').innerHTML=(unl?`Без цвета: ${(unl/tot*100).toFixed(1)}% граней (в 3MF без paint_color).<br>`:'')+
+    'Коды paint_color 1–4 (<b>4, 8, 0C, 1C</b>) взяты из фикстуры твоего skill; 5–6 экстраполированы и не проверены. Файл не открывался в Bambu Studio: читался только skill-ом (inspect_3mf).'+
+    (S.template?'':'<br>Исходник не 3MF-проект: настроек принтера/филаментов в файле не будет.');
+}
+const fx=x=>{const s=x.toFixed(5);return s.indexOf('.')<0?s:s.replace(/0+$/,'').replace(/\.$/,'');};
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'00000000-0000-4000-8000-'+String(Math.random()).slice(2,14).padEnd(12,'0'));
+function download(name,bytes,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+}
+const escXml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function baseName(){return (S.name||'model').replace(/^test: /,'test_').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'model';}
+function worldPos(){
+  const {pos,V}=S.topo,{scale,center}=S.info,out=new Float64Array(V*3);
+  for(let v=0;v<V;v++){out[3*v]=pos[3*v]*scale+center[0];out[3*v+1]=pos[3*v+1]*scale+center[1];out[3*v+2]=pos[3*v+2]*scale+center[2];}
+  return out;
+}
+function export3MF(){
+  if(!S.labels){toast('Сначала раскрась модель');return;}
+  const t=S.topo,W=worldPos(),F=t.F,nm=escXml(baseName());
+  const NS='xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"';
+  const head='<?xml version="1.0" encoding="UTF-8"?>\n';
+  // object file (mesh)
+  const parts=[head+`<model unit="millimeter" xml:lang="en-US" ${NS}>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <resources>\n  <object id="1" p:UUID="${uuid()}" type="model">\n   <mesh>\n    <vertices>\n`];
+  const vs=[];for(let v=0;v<t.V;v++)vs.push(`     <vertex x="${fx(W[3*v])}" y="${fx(W[3*v+1])}" z="${fx(W[3*v+2])}"/>`);
+  parts.push(vs.join('\n'),'\n    </vertices>\n    <triangles>\n');
+  const codeOf=l=>l===255?'':escXml(S.codes[l]!==undefined?S.codes[l]:PAINT_CODES[l]);
+  const ts=[];
+  for(let f=0;f<F;f++){
+    const c=codeOf(S.labels[f]);
+    ts.push(`     <triangle v1="${t.idx[3*f]}" v2="${t.idx[3*f+1]}" v3="${t.idx[3*f+2]}"${c?` paint_color="${c}"`:''}/>`);
+  }
+  parts.push(ts.join('\n'),'\n    </triangles>\n   </mesh>\n  </object>\n </resources>\n <build/>\n</model>\n');
+  const objXml=parts.join('');
+  const I='1 0 0 0 1 0 0 0 1 0 0 0';
+  const mainXml=head+`<model unit="millimeter" xml:lang="en-US" ${NS}>\n <metadata name="Application">BambuStudio-02.09.02.65</metadata>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <metadata name="Title">${nm}</metadata>\n <resources>\n  <object id="2" p:UUID="${uuid()}" type="model">\n   <components>\n    <component p:path="/3D/Objects/object_1.model" objectid="1" p:UUID="${uuid()}" transform="${I}"/>\n   </components>\n  </object>\n </resources>\n <build p:UUID="${uuid()}">\n  <item objectid="2" p:UUID="${uuid()}" transform="${I}" printable="1"/>\n </build>\n</model>\n`;
+  let nfil=0;
+  if(S.template){try{nfil=(JSON.parse(strFromU8(S.template)).filament_colour||[]).length;}catch(_){}}
+  const usedSlots=Math.max(0,...labelCounts().map((n,i)=>n?i+1:0));nfil=Math.max(nfil,usedSlots);
+  const fm=nfil?`  <metadata key="filament_map_mode" value="Auto For Flush"/>\n  <metadata key="filament_maps" value="${Array(nfil).fill(1).join(' ')}"/>\n  <metadata key="filament_volume_maps" value="${Array(nfil).fill(0).join(' ')}"/>\n`:'';
+  const cfg=head+`<config>\n <object id="2">\n  <metadata key="name" value="${nm}"/>\n  <metadata key="extruder" value="1"/>\n  <metadata face_count="${F}"/>\n  <part id="1" subtype="normal_part">\n   <metadata key="name" value="${nm}"/>\n   <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n   <metadata key="extruder" value="1"/>\n   <mesh_stat face_count="${F}" edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/>\n  </part>\n </object>\n <plate>\n  <metadata key="plater_id" value="1"/>\n  <metadata key="plater_name" value=""/>\n  <metadata key="locked" value="false"/>\n${fm}  <model_instance>\n   <metadata key="object_id" value="2"/>\n   <metadata key="instance_id" value="0"/>\n   <metadata key="identify_id" value="700"/>\n  </model_instance>\n </plate>\n <assemble>\n  <assemble_item object_id="2" instance_id="0" transform="${I}" offset="0 0 0"/>\n </assemble>\n</config>\n`;
+  const CT='<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n <Default Extension="png" ContentType="image/png"/>\n <Default Extension="gcode" ContentType="text/x.gcode"/>\n</Types>';
+  const R='http://schemas.openxmlformats.org/package/2006/relationships',T3='http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel';
+  const files={
+    '[Content_Types].xml':strToU8(CT),
+    '_rels/.rels':strToU8(head+`<Relationships xmlns="${R}">\n <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="${T3}"/>\n</Relationships>`),
+    '3D/3dmodel.model':strToU8(mainXml),
+    '3D/_rels/3dmodel.model.rels':strToU8(head+`<Relationships xmlns="${R}">\n <Relationship Target="/3D/Objects/object_1.model" Id="rel-1" Type="${T3}"/>\n</Relationships>`),
+    '3D/Objects/object_1.model':strToU8(objXml),
+    'Metadata/model_settings.config':strToU8(cfg)
+  };
+  if(S.template)files['Metadata/project_settings.config']=S.template;
+  const zip=zipSync(files,{level:5});
+  download(nm+'_painted.3mf',zip,'model/3mf');
+  toast('3MF: '+(zip.length/1e6).toFixed(1)+' МБ');
+}
+function exportOBJ(){
+  if(!S.labels){toast('Сначала раскрась модель');return;}
+  const t=S.topo,W=worldPos(),nm=baseName(),out=['# Cavity Painter, groups per color','o '+nm];
+  for(let v=0;v<t.V;v++)out.push(`v ${fx(W[3*v])} ${fx(W[3*v+1])} ${fx(W[3*v+2])}`);
+  for(let g=0;g<=PALETTE.length;g++){
+    const lab=g===PALETTE.length?255:g;let started=false;
+    for(let f=0;f<t.F;f++)if(S.labels[f]===lab){
+      if(!started){out.push('g '+(lab===255?'no_color':'color_'+(lab+1)));started=true;}
+      out.push(`f ${t.idx[3*f]+1} ${t.idx[3*f+1]+1} ${t.idx[3*f+2]+1}`);
+    }
+  }
+  download(nm+'_painted.obj',strToU8(out.join('\n')+'\n'),'text/plain');
+}
+$('ex-3mf').onclick=export3MF;$('ex-obj').onclick=exportOBJ;
+
+// debug hook for automated tests
+$('e-open').onclick=()=>$('file').click();$('e-fig').onclick=()=>$('t-fig').click();
+$('pal-fil').addEventListener('change',applyPalette);
+updateButtons();
+window.__S=S;window.__V3=THREE.Vector3;window.__cam=camera;window.__ctl=controls;window.__loadFig=()=>loadSoup(makeFigurineSoup(),'test: фигурка');
+</script>
+</body>
+</html>
