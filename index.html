@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Seamster — v0.11</title>
+<title>Seamster — v0.12</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   :root{--bg:#16181d;--panel:#1e2128;--line:#2e333d;--txt:#d8dce4;--dim:#8b93a3;--acc:#5aa2ff}
@@ -62,7 +62,7 @@
   .rs{width:16px;height:16px;padding:0;border:none;background:none;color:var(--dim);font-size:13px;line-height:16px;cursor:pointer;visibility:hidden}
   .rs.show{visibility:visible}
   .rs:hover{color:#fff;background:none}
-  .sw button .fz{position:absolute;top:-6px;right:-6px;font-size:11px;line-height:1}
+  .sw button .fz{position:absolute;top:-6px;right:-6px;width:15px;height:15px;border-radius:50%;background:#0d0f13;color:#bfe3ff;font-size:11px;line-height:15px;text-align:center}
   .sw button{position:relative}
   #gizmo{position:fixed;right:10px;bottom:10px;width:120px;height:120px;z-index:5;cursor:pointer}
   .hud h3{margin:0 0 4px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
@@ -115,177 +115,177 @@
 </head>
 <body>
 <div id="side">
-  <div class="brand"><h1>Seamster <small>v0.11</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="Инструкция на GitHub">?</a></div>
+  <div class="brand"><h1>Seamster <small>v0.12</small></h1><a class="help" href="https://github.com/bordiug/Seamster#readme" target="_blank" data-tip="User guide on GitHub">?</a></div>
 
-  <details class="sec" open><summary>Модель</summary>
+  <details class="sec" open><summary>Model</summary>
   <div class="row">
-    <button id="open-btn" class="pri" data-tip="STL, OBJ или 3MF. Можно просто перетащить файл на окно.">Открыть…</button>
+    <button id="open-btn" class="pri" data-tip="STL, OBJ, 3MF or a saved .seamster session. You can also drop a file onto the window.">Open…</button>
     <input id="file" type="file" accept=".stl,.obj,.3mf,.seamster" hidden>
-    <button id="reload" data-tip="Сбросить всё (семена, линии, заморозку) и прочитать модель заново. В Chrome файл перечитывается с диска, если открыт кнопкой «Открыть».">⟲ Перезагрузить</button>
+    <button id="reload" data-tip="Discard all work (seeds, lines, freezes) and read the model again. In Chrome the file is re-read from disk if it was opened with the Open button.">⟲ Reload</button>
   </div>
   <div class="row">
-    <button id="ss-save" data-tip="Сохранить всю работу в один файл .seamster: модель, семена, линии, заморозку, поворот, цвета, шаблон Bambu и настройки. Открывается кнопкой «Открыть…».">💾 Сохранить сессию</button>
+    <button id="ss-save" data-tip="Save all work to one .seamster file: model, seeds, lines, freezes, rotation, colors, Bambu template and settings. Open it later with the Open button.">💾 Save session</button>
   </div>
-  <div class="row small"><span class="hint">Тест:</span><button id="t-fig">фигурка</button><button id="t-rock">камень</button></div>
+  <div class="row small"><span class="hint">Samples:</span><button id="t-fig">Figurine</button><button id="t-rock">Rock</button></div>
   </details>
 
-  <details class="sec" open><summary>Цвета</summary>
+  <details class="sec" open><summary>Colors</summary>
   <div class="sw" id="sw"></div>
   <div class="row small">
-    <label class="pick" data-tip="Цвет активной кнопки (клавиши 1–6). Это только цвет на экране: настоящий филамент выбираешь в Bambu Studio по номеру слота.">Изменить <input type="color" id="pal-pick"></label>
-    <button id="pal-reset" data-tip="Вернуть стандартные цвета 1–6">Сбросить</button>
+    <label class="pick" data-tip="Color of the active button (keys 1–6). This is only the on-screen color: the real filament is set in Bambu Studio by slot number.">Edit <input type="color" id="pal-pick"></label>
+    <button id="pal-reset" data-tip="Restore the default colors 1–6">Reset</button>
   </div>
-  <label id="pal-fil-row" style="display:none" data-tip="Кнопки 1–6 берут цвета филаментов из загруженного 3MF-проекта. Если два филамента похожи (два белых), они станут неразличимы: тогда выключи."><input type="checkbox" id="pal-fil"> цвета филаментов из 3MF</label>
+  <label id="pal-fil-row" style="display:none" data-tip="Buttons 1–6 take the filament colors of the Bambu project. If two filaments look alike (two whites) you cannot tell them apart: turn this off then."><input type="checkbox" id="pal-fil"> use filament colors from 3MF</label>
   </details>
 
-  <details class="sec" open><summary>Разметка</summary>
+  <details class="sec" open><summary>Painting</summary>
   <div class="seg2" id="tools">
-    <button data-tool="seed" class="on" data-tip="Клик по модели ставит семя активного цвета. Цвет растёт от семян и упирается во впадины.">Семена <kbd>S</kbd></button>
-    <button data-tool="cut" data-tip="Кликай точки вдоль впадины: путь между ними прилипает к ней. Замкнутое кольцо делит модель стеной.">Разрез <kbd>L</kbd></button>
+    <button data-tool="seed" class="on" data-tip="Click the model to place a seed of the active color. The color grows from its seeds and stops at cavities.">Seeds <kbd>S</kbd></button>
+    <button data-tool="cut" data-tip="Click points along a cavity: the path between them snaps to it. A closed loop works as a wall that splits the model.">Cut <kbd>L</kbd></button>
   </div>
 
   <div id="seedpanel">
     <div class="row">
-      <button id="brush" data-tip="Зажми левую кнопку и веди: ставится линия семян. Вращать: правой кнопкой или левой с зажатым пробелом.">Кисть <kbd>B</kbd></button>
-      <button id="undo" data-tip="Отменить последнее семя или весь мазок кистью. Cmd+Z тоже.">Отмена <kbd>Z</kbd></button>
-      <button id="clear" data-tip="Удалить все семена (отменяется через Z)">Очистить</button>
+      <button id="brush" data-tip="Hold the left button and drag to place a line of seeds. To orbit, use the right button, or hold Space with the left button.">Brush <kbd>B</kbd></button>
+      <button id="undo" data-tip="Undo the last seed or the whole brush stroke. Cmd/Ctrl+Z works too.">Undo <kbd>Z</kbd></button>
+      <button id="clear" data-tip="Remove all seeds (Z brings them back)">Clear</button>
     </div>
-    <div class="sl" data-tip="Насколько цвет упирается во впадины. Больше = цвет не перетекает через разрывы во впадине. Настрой один раз под модель. Готовые части защищай заморозкой."><span>Сила границ</span><input id="lam" type="range" min="0" max="20" step="0.5" value="5"><output></output></div>
-    <div class="sl" data-tip="Убирает зубцы и «крючки» из одного-двух треугольников на границе цветов: треугольник берёт цвет, который у большинства его соседей. 0 = выключено. Не трогает замороженные грани и не переходит через жёлтые линии. На очень тонких деталях (1–2 треугольника шириной) может их съесть: тогда уменьши."><span>Сглаживание</span><input id="smooth" type="range" min="0" max="6" step="1" value="2"><output></output></div>
-    <div class="sub3">Защитить готовое</div>
+    <div class="sl" data-tip="How strongly a color is stopped by cavities. Higher = the color does not leak through gaps in a cavity. Set it once per model, and freeze finished parts to protect them."><span>Edge strength</span><input id="lam" type="range" min="0" max="20" step="0.5" value="5"><output></output></div>
+    <div class="sl" data-tip="Removes spikes and hooks of one or two triangles on color boundaries: a triangle takes the color most of its neighbors have. 0 = off. It never changes frozen faces or crosses yellow lines. It can swallow details only 1–2 triangles wide: lower it in that case."><span>Smoothing</span><input id="smooth" type="range" min="0" max="6" step="1" value="2"><output></output></div>
+    <div class="sub3">Protect finished parts</div>
     <div class="row">
-      <button id="fc-col" data-tip="Грани активного цвета остаются как есть: семена и «Сила границ» их больше не меняют, кисть их не перекрашивает.">❄ Цвет <kbd>C</kbd></button>
-      <button id="fc-all" data-tip="Заморозить все уже раскрашенные грани">❄ Всё</button>
-      <button id="fc-off" data-tip="Снять заморозку с активного цвета. Если на его частях нет семян, программа сама поставит по семени в середину каждой части. Отмена: Z.">☀ Цвет <kbd>U</kbd></button>
-      <button id="fc-offall" data-tip="Снять заморозку со всех цветов (Shift+U). Отмена: Z.">☀ Всё</button>
+      <button id="fc-col" data-tip="Faces of the active color stay as they are: seeds, the brush and Edge strength no longer change them.">❄ Color <kbd>C</kbd></button>
+      <button id="fc-all" data-tip="Freeze every painted face">❄ All</button>
+      <button id="fc-off" data-tip="Unfreeze the active color. A part without seeds gets one placed in its middle automatically, so it keeps its color. Undo: Z.">☀ Color <kbd>U</kbd></button>
+      <button id="fc-offall" data-tip="Unfreeze all colors (Shift+U). Undo: Z.">☀ All</button>
     </div>
     <div class="row">
-      <button id="fz-all" data-tip="Границы между цветами превращаются в жёлтые линии разреза. Их можно стереть (Shift+клик в режиме разреза) или достроить.">Швы → линии <kbd>F</kbd></button>
-      <button id="fz-col" data-tip="Только швы вокруг активного цвета">…только активный</button>
+      <button id="fz-all" data-tip="Turn color boundaries into yellow cut lines. You can erase them (Shift+click in Cut mode) or extend them.">Seams → lines <kbd>F</kbd></button>
+      <button id="fz-col" data-tip="Only the seams around the active color">…active color only</button>
     </div>
     <div class="hint" id="fc-note"></div>
   </div>
 
   <div id="cutpanel" style="display:none">
     <div class="row">
-      <button id="cut-close" data-tip="Замкнуть кольцо (или клик у первой точки)">Замкнуть <kbd>Enter</kbd></button>
-      <button id="cut-end" data-tip="Закончить незамкнутую линию">Закончить <kbd>Esc</kbd></button>
+      <button id="cut-close" data-tip="Close the loop (or click the first point)">Close loop <kbd>Enter</kbd></button>
+      <button id="cut-end" data-tip="Finish the line without closing it">Finish <kbd>Esc</kbd></button>
     </div>
     <div class="row">
-      <button id="cut-undo">Отмена точки <kbd>Z</kbd></button>
-      <button id="cut-clear" data-tip="Стереть все линии разреза">Стереть все</button>
+      <button id="cut-undo">Undo point <kbd>Z</kbd></button>
+      <button id="cut-clear" data-tip="Erase all cut lines">Erase all</button>
     </div>
-    <div class="sl" data-tip="Насколько путь тянется к впадинам. 0 = обычный кратчайший путь. Меняется на лету: Shift+колесо или [ ]."><span>Прилипание</span><input id="cut-k" type="range" min="0" max="11" step="1" value="8"><output></output></div>
-    <div class="sl" data-tip="Держит путь в коридоре вдоль прямой между точками. Для разреза по ровной поверхности: прилипание 0, выпрямление 1–3."><span>Выпрямление</span><input id="cut-s" type="range" min="0" max="10" step="0.5" value="0"><output></output></div>
-    <div class="sl" data-tip="Клик смещается на самую глубокую впадину в этом радиусе, в пикселях экрана: приблизь камеру, и захват станет точнее. 0 = точно куда кликнул."><span>Захват точки</span><input id="cut-snap" type="range" min="0" max="30" step="1" value="6"><output></output></div>
-    <div class="sl" data-tip="Радиус ластика в пикселях экрана. Shift+клик стирает кусок линии в этом радиусе. Alt+Shift+клик стирает весь участок линии."><span>Ластик</span><input id="cut-er" type="range" min="2" max="60" step="1" value="12"><output></output></div>
-    <label data-tip="Путь липнет и к выпуклым рёбрам (острые грани, фаски). Чувствительность: «Угол насыщения» в разделе «Поиск впадин»."><input type="checkbox" id="cut-convex"> липнуть и к выпуклым рёбрам</label>
+    <div class="sl" data-tip="How strongly the path is pulled into cavities. 0 = plain shortest path. Change it while drawing: Shift+wheel or [ ]."><span>Path pull</span><input id="cut-k" type="range" min="0" max="11" step="1" value="8"><output></output></div>
+    <div class="sl" data-tip="Keeps the path close to the straight line between points. To cut across a flat surface, use Path pull 0 and Straightness 1–3."><span>Straightness</span><input id="cut-s" type="range" min="0" max="10" step="0.5" value="0"><output></output></div>
+    <div class="sl" data-tip="A click moves to the deepest cavity within this radius, in screen pixels: zoom in for finer control. 0 = exactly where you clicked."><span>Point snap</span><input id="cut-snap" type="range" min="0" max="30" step="1" value="6"><output></output></div>
+    <div class="sl" data-tip="Eraser radius in screen pixels. Shift+click erases the piece of line within it. Alt+Shift+click erases the whole line section."><span>Eraser</span><input id="cut-er" type="range" min="2" max="60" step="1" value="12"><output></output></div>
+    <label data-tip="The path also snaps to convex edges (sharp edges, chamfers). Sensitivity: Full at angle in Cavity detection."><input type="checkbox" id="cut-convex"> snap to convex edges too</label>
   </div>
   </details>
 
-  <details class="sec"><summary data-tip="Карта впадин используется везде: семена упираются в неё («Сила границ»), разрез к ней прилипает («Прилипание»). Посмотреть карту: режим Heatmap.">Поиск впадин</summary>
-  <label class="meth" data-tip="Угол между соседними гранями, только вогнутые. Работает мгновенно. Основной метод."><input type="radio" name="m" value="dihedral" checked> Вогнутые рёбра</label>
+  <details class="sec"><summary data-tip="The cavity map is used by every tool: colors stop at it (Edge strength) and cuts snap to it (Path pull). To see the map, switch the view to Heatmap.">Cavity detection</summary>
+  <label class="meth" data-tip="Angle between neighboring faces, concave only. Fast. The main method."><input type="radio" name="m" value="dihedral" checked> Concave edges</label>
   <div id="p-dihedral">
-    <div class="sl" data-tip="Угол, при котором впадина считается максимальной. Меньше = чувствительнее к мелким складкам."><span>Угол насыщения</span><input id="dh-cap" type="range" min="10" max="90" step="1" value="45"><output></output></div>
+    <div class="sl" data-tip="The angle at which a cavity counts as full strength. Lower = more sensitive to small creases."><span>Full at angle</span><input id="dh-cap" type="range" min="10" max="90" step="1" value="45"><output></output></div>
   </div>
-  <label class="meth" data-tip="Ловит плавные впадины, но чувствителен к шуму сетки."><input type="radio" name="m" value="curvature"> Кривизна (доп.)</label>
+  <label class="meth" data-tip="Finds soft, wide cavities, but is sensitive to mesh noise."><input type="radio" name="m" value="curvature"> Curvature (alternative)</label>
   <div id="p-curvature" style="display:none">
-    <div class="sl" data-tip="Сколько раз усреднять по соседям. Больше = меньше шума, мягче границы."><span>Сглаживание</span><input id="cv-sm" type="range" min="0" max="12" step="1" value="2"><output></output></div>
+    <div class="sl" data-tip="How many times values are averaged with their neighbors. Higher = less noise, softer boundaries."><span>Noise filter</span><input id="cv-sm" type="range" min="0" max="12" step="1" value="2"><output></output></div>
   </div>
   <div id="bar" style="display:none"><i></i></div>
   </details>
 
-  <details class="sec" open><summary>Экспорт</summary>
-  <div id="exrows" class="hint">Сначала раскрась модель.</div>
-  <label data-tip="Показать в окне объёмы модификаторов для отмеченных цветов (полупрозрачно). Пересчитываются при изменении параметров."><input type="checkbox" id="md-show" checked> показывать модификаторы</label>
-  <details class="sub"><summary data-tip="Для цветов с галкой «модификатор» в 3MF добавится упрощённый замкнутый объём вокруг области. Стенки, fuzzy skin и т. п. задаёшь в Bambu Studio.">Параметры модификаторов</summary>
-    <div class="sl" data-tip="Насколько объём выступает над поверхностью, чтобы накрыть область целиком."><span>Наружу, мм</span><input id="md-push" type="range" min="0" max="2" step="0.05" value="0.4"><output></output></div>
-    <div class="sl" data-tip="Насколько объём уходит внутрь модели. Слишком много на тонких частях даёт самопересечение."><span>Внутрь, мм</span><input id="md-depth" type="range" min="0.5" max="10" step="0.25" value="2"><output></output></div>
-    <div class="sl" data-tip="Предел числа граней упрощённой поверхности. Меньше = легче файл, грубее граница."><span>Граней макс.</span><input id="md-max" type="range" min="500" max="30000" step="500" value="8000"><output></output></div>
+  <details class="sec" open><summary>Export</summary>
+  <div id="exrows" class="hint">Paint the model first.</div>
+  <label data-tip="Show the modifier volumes of the checked colors as translucent shapes. They update when you change the settings."><input type="checkbox" id="md-show" checked> show modifiers</label>
+  <details class="sub"><summary data-tip="Colors marked as modifier get a simplified closed volume around their area in the 3MF. Set walls, fuzzy skin and so on in Bambu Studio.">Modifier settings</summary>
+    <div class="sl" data-tip="How far the volume sticks out of the surface, so it covers the area completely."><span>Outward, mm</span><input id="md-push" type="range" min="0" max="2" step="0.05" value="0.4"><output></output></div>
+    <div class="sl" data-tip="How deep the volume goes into the model. Too much on thin parts makes it intersect itself."><span>Inward, mm</span><input id="md-depth" type="range" min="0.5" max="10" step="0.25" value="2"><output></output></div>
+    <div class="sl" data-tip="Face limit of the simplified surface. Lower = smaller file, rougher edge."><span>Max faces</span><input id="md-max" type="range" min="500" max="30000" step="500" value="8000"><output></output></div>
   </details>
-  <div class="hint" style="margin-top:6px">Имя файла</div>
+  <div class="hint" style="margin-top:6px">File name</div>
   <input id="ex-name" class="txt" type="text" value="model_painted" spellcheck="false">
-  <div id="tplbox" class="tplbox warn">Шаблон Bambu не выбран.</div>
-  <div class="row"><button id="tpl-btn" data-tip="Выбери любой проект .3mf, сохранённый в Bambu Studio. Из него берутся настройки принтера: без них Bambu пишет «old version» и теряет цвета. Запоминается в браузере.">Шаблон Bambu…</button><input id="tpl-file" type="file" accept=".3mf" hidden></div>
-  <div class="row"><button id="ex-3mf" class="pri">Скачать 3MF</button><button id="ex-obj" data-tip="OBJ с группой граней на каждый цвет">OBJ</button></div>
+  <div id="tplbox" class="tplbox warn">No Bambu template.</div>
+  <div class="row"><button id="tpl-btn" data-tip="Pick any .3mf project saved by Bambu Studio. The printer settings are taken from it: without them Bambu reports an old version and drops the colors. Remembered in this browser.">Bambu template…</button><input id="tpl-file" type="file" accept=".3mf" hidden></div>
+  <div class="row"><button id="ex-3mf" class="pri">Export 3MF</button><button id="ex-obj" data-tip="OBJ with one face group per color">OBJ</button></div>
   <div class="hint" id="ex-note"></div>
   </details>
 </div>
 <div id="view"></div>
 <div id="hud-display" class="hud">
-  <h3>Показ</h3>
+  <h3>View</h3>
   <div class="row" id="modes">
-    <button data-mode="seg" class="on">Сегменты</button>
+    <button data-mode="seg" class="on">Colors</button>
     <button data-mode="heat">Heatmap</button>
-    <button data-mode="plain">Серый</button>
+    <button data-mode="plain">Plain</button>
   </div>
   <div class="row" id="modes2">
-    <button data-mode="layers" title="Полосы по высоте относительно плоскости стола (с учётом поворота)">Слои</button>
-    <button data-mode="over" title="Красным: поверхности, нависающие круче заданного угла">Нависания</button>
+    <button data-mode="layers" title="Stripes by height above the build plate (rotation included)">Layers</button>
+    <button data-mode="over" title="Red: surfaces that overhang more than the set angle">Overhangs</button>
   </div>
-  <div class="row"><span class="hint">Шаг полос, мм</span><input class="num" id="layer-mm" type="number" min="0.04" max="20" step="0.04" value="0.2"> <span class="hint">нависание °</span><input class="num" id="over-deg" type="number" min="10" max="80" step="1" value="45"></div>
-  <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wf"> Сетка (W)</label><input type="color" id="wf-color" value="#000000" title="Цвет сетки"><input id="wf-op" type="range" min="0.02" max="1" step="0.01" value="0.10" style="width:90px" title="Непрозрачность сетки"><output style="color:var(--dim)"></output></div>
-  <div class="row"><label data-tip="Показать/скрыть точки семян. Клавиша V."><input type="checkbox" id="show-seeds" checked> семена (V)</label>
-  <label data-tip="Тонкая чёрная линия по границе цветов. Помогает увидеть зубцы на границе."><input type="checkbox" id="ov-bnd" checked> границы цветов</label></div>
+  <div class="row"><span class="hint">Layer, mm</span><input class="num" id="layer-mm" type="number" min="0.04" max="20" step="0.04" value="0.2"> <span class="hint">Overhang °</span><input class="num" id="over-deg" type="number" min="10" max="80" step="1" value="45"></div>
+  <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wf"> Wireframe (W)</label><input type="color" id="wf-color" value="#000000" title="Wireframe color"><input id="wf-op" type="range" min="0.02" max="1" step="0.01" value="0.10" style="width:90px" title="Wireframe opacity"><output style="color:var(--dim)"></output></div>
+  <div class="row"><label data-tip="Show or hide the seed dots. Key: V."><input type="checkbox" id="show-seeds" checked> seeds (V)</label>
+  <label data-tip="Thin black line along color boundaries. Helps to spot jagged edges."><input type="checkbox" id="ov-bnd" checked> color borders</label></div>
 </div>
 <div id="hud-right">
   <div id="hud-rot" class="hud">
-    <h3>Поворот модели</h3>
+    <h3>Model rotation</h3>
     <div class="rot"><b>X</b><input id="rot-x" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-xn" type="number" min="-180" max="180" step="1" value="0"></div>
     <div class="rot"><b>Y</b><input id="rot-y" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-yn" type="number" min="-180" max="180" step="1" value="0"></div>
     <div class="rot"><b>Z</b><input id="rot-z" type="range" min="-180" max="180" step="1" value="0"><input class="num" id="rot-zn" type="number" min="-180" max="180" step="1" value="0"></div>
-    <div class="row"><button id="rot-reset" data-tip="Сетка на уровне низа модели = плоскость стола. Поворот записывается в экспорт как есть.">Сбросить поворот</button><span class="hint">колесо над полосой: ±1°, Shift: ±15°</span></div>
+    <div class="row"><button id="rot-reset" data-tip="The grid at the lowest point of the model is the build plate. The rotation is written into the export.">Reset rotation</button><span class="hint">wheel over a slider: ±1°, Shift: ±15°</span></div>
   </div>
   <div id="hud-stats" class="hud">
-    <h3>Модель (I)</h3>
+    <h3>Model info (I)</h3>
     <div id="ustats">—</div>
-    <details class="sub"><summary>Отладка</summary>
-    <div id="status">Загрузи модель или нажми «Тест».</div>
+    <details class="sub"><summary>Debug</summary>
+    <div id="status">Open a model or try a sample.</div>
     <div style="height:6px"></div>
     <div id="stats">—</div>
     </details>
   </div>
 </div>
-<button id="keys-btn" class="hudbtn" data-tip="Показать/скрыть горячие клавиши (?)">⌨ Клавиши</button>
+<button id="keys-btn" class="hudbtn" data-tip="Show or hide the keyboard shortcuts (?)">⌨ Shortcuts</button>
 <div id="hud-keys" class="hud" style="display:none">
   <div class="kgrid">
-    <div><h3>Цвета и инструменты</h3>
-      <p><kbd>1</kbd>…<kbd>6</kbd> выбрать цвет</p>
-      <p><kbd>S</kbd> семена</p>
-      <p><kbd>B</kbd> кисть (в режиме семян)</p>
-      <p><kbd>L</kbd> разрез по впадине</p>
-      <p><kbd>Z</kbd> отмена</p>
+    <div><h3>Colors and tools</h3>
+      <p><kbd>1</kbd>…<kbd>6</kbd> pick a color</p>
+      <p><kbd>S</kbd> seeds</p>
+      <p><kbd>B</kbd> brush (Seeds mode)</p>
+      <p><kbd>L</kbd> cut along a cavity</p>
+      <p><kbd>Z</kbd> undo</p>
     </div>
-    <div><h3>Семена и кисть</h3>
-      <p><kbd>Клик</kbd> поставить семя</p>
-      <p><kbd>Shift</kbd>+<kbd>клик</kbd> удалить семя</p>
-      <p><kbd>Пробел</kbd>+<kbd>тянуть</kbd> вращать в кисти</p>
-      <p><kbd>C</kbd> заморозить цвет · <kbd>U</kbd> разморозить цвет</p>
-      <p><kbd>Shift</kbd>+<kbd>U</kbd> разморозить всё</p>
-      <p><kbd>F</kbd> швы → линии</p>
+    <div><h3>Seeds and brush</h3>
+      <p><kbd>Click</kbd> place a seed</p>
+      <p><kbd>Shift</kbd>+<kbd>click</kbd> remove a seed</p>
+      <p><kbd>Space</kbd>+<kbd>drag</kbd> orbit while brushing</p>
+      <p><kbd>C</kbd> freeze color · <kbd>U</kbd> unfreeze color</p>
+      <p><kbd>Shift</kbd>+<kbd>U</kbd> unfreeze all</p>
+      <p><kbd>F</kbd> seams → lines</p>
     </div>
-    <div><h3>Разрез</h3>
-      <p><kbd>Клик</kbd> точка пути</p>
-      <p><kbd>Enter</kbd> замкнуть · <kbd>Esc</kbd> закончить</p>
-      <p><kbd>Shift</kbd>+<kbd>клик</kbd> стереть кусок линии</p>
-      <p><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>клик</kbd> стереть участок</p>
-      <p><kbd>[</kbd> <kbd>]</kbd> / <kbd>Shift</kbd>+<kbd>колесо</kbd> прилипание</p>
+    <div><h3>Cut</h3>
+      <p><kbd>Click</kbd> add a point</p>
+      <p><kbd>Enter</kbd> close loop · <kbd>Esc</kbd> finish</p>
+      <p><kbd>Shift</kbd>+<kbd>click</kbd> erase a piece</p>
+      <p><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>click</kbd> erase a section</p>
+      <p><kbd>[</kbd> <kbd>]</kbd> / <kbd>Shift</kbd>+<kbd>wheel</kbd> path pull</p>
     </div>
-    <div><h3>Вид</h3>
-      <p><kbd>R</kbd> сброс камеры</p>
-      <p><kbd>W</kbd> сетка · <kbd>V</kbd> семена</p>
-      <p><kbd>H</kbd> сегменты / heatmap</p>
-      <p><kbd>I</kbd> информация о модели</p>
-      <p><kbd>?</kbd> эта подсказка</p>
+    <div><h3>View</h3>
+      <p><kbd>R</kbd> reset camera</p>
+      <p><kbd>W</kbd> wireframe · <kbd>V</kbd> seeds</p>
+      <p><kbd>H</kbd> colors / heatmap</p>
+      <p><kbd>I</kbd> model info</p>
+      <p><kbd>?</kbd> this panel</p>
     </div>
   </div>
 </div>
 <div id="tipbox"></div>
 <canvas id="gizmo" width="120" height="120"></canvas>
-<div id="meshwarn" style="display:none"><div class="mw-t">⚠ Модель не watertight</div><div id="mw-body"></div><div class="row"><label><input type="checkbox" id="mw-show" checked> показать проблемные рёбра красным</label><button id="mw-close">Понятно, скрыть</button></div></div>
-<div id="drop">Отпусти файл</div>
+<div id="meshwarn" style="display:none"><div class="mw-t">⚠ The model is not watertight</div><div id="mw-body"></div><div class="row"><label><input type="checkbox" id="mw-show" checked> show problem edges in red</label><button id="mw-close">Got it, hide</button></div></div>
+<div id="drop">Drop the file</div>
 <div id="toast"></div>
-<div id="empty"><b>Seamster</b><div class="hint" style="margin-top:6px">Перетащи STL / OBJ / 3MF на окно или выбери файл.</div><div class="row"><button id="e-open">Открыть файл</button><button id="e-fig">Тестовая фигурка</button></div></div>
+<div id="empty"><b>Seamster</b><div class="hint" style="margin-top:6px">Drop an STL, OBJ or 3MF here, or choose a file.</div><div class="row"><button id="e-open">Open file</button><button id="e-fig">Sample figurine</button></div></div>
 <div id="legend">cavity 0<i></i>1</div>
 
 <script type="module">
@@ -333,16 +333,12 @@ function weldSoup(soup){
     }
     remap[i]=found;
   }
-  const minArea2=1e-14*diag*diag;
+  // zero-area slivers with three distinct vertices stay: dropping them would open the mesh
   const idxTmp=new Uint32Array(F0*3),fmap=new Int32Array(F0).fill(-1);
   let F=0;
   for(let f=0;f<F0;f++){
     const a=remap[3*f],b=remap[3*f+1],c=remap[3*f+2];
     if(a===b||b===c||a===c)continue;
-    const ux=upos[b*3]-upos[a*3],uy=upos[b*3+1]-upos[a*3+1],uz=upos[b*3+2]-upos[a*3+2];
-    const vx=upos[c*3]-upos[a*3],vy=upos[c*3+1]-upos[a*3+1],vz=upos[c*3+2]-upos[a*3+2];
-    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-    if(Math.hypot(nx,ny,nz)<=minArea2)continue;
     idxTmp[3*F]=a;idxTmp[3*F+1]=b;idxTmp[3*F+2]=c;fmap[f]=F;F++;
   }
   const idx=idxTmp.slice(0,F*3);
@@ -372,7 +368,7 @@ function weldSoup(soup){
 /* ---------- topology ---------- */
 function buildTopology(pos,idx){
   const V=pos.length/3,F=idx.length/3;
-  const fn=new Float32Array(F*3),fa=new Float32Array(F),fc=new Float32Array(F*3);
+  const fn=new Float32Array(F*3),fa=new Float32Array(F),fc=new Float32Array(F*3),flat=new Uint8Array(F);
   const vnA=new Float64Array(V*3);
   for(let f=0;f<F;f++){
     const ia=idx[3*f],ib=idx[3*f+1],ic=idx[3*f+2];
@@ -382,6 +378,8 @@ function buildTopology(pos,idx){
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     const l=Math.hypot(nx,ny,nz)||1e-30;
     fa[f]=l*0.5;
+    // sliver thinner than 1e-6 of the model: its normal is only rounding noise, the metrics must ignore it
+    if(l<1e-6*Math.max(Math.hypot(ux,uy,uz),Math.hypot(vx,vy,vz),Math.hypot(ux-vx,uy-vy,uz-vz)))flat[f]=1;
     fn[3*f]=nx/l;fn[3*f+1]=ny/l;fn[3*f+2]=nz/l;
     fc[3*f]=(pos[a]+pos[b]+pos[c])/3;fc[3*f+1]=(pos[a+1]+pos[b+1]+pos[c+1])/3;fc[3*f+2]=(pos[a+2]+pos[b+2]+pos[c+2])/3;
     for(const v of [ia,ib,ic]){vnA[3*v]+=nx;vnA[3*v+1]+=ny;vnA[3*v+2]+=nz;}
@@ -443,7 +441,7 @@ function buildTopology(pos,idx){
   const fill=vstart.slice(0,V);
   const vlist=new Int32Array(vstart[V]),vedge=new Int32Array(vstart[V]);
   for(let e=0;e<E;e++){let p=fill[eaE[e]]++;vlist[p]=ebE[e];vedge[p]=e;p=fill[ebE[e]]++;vlist[p]=eaE[e];vedge[p]=e;}
-  return {V,F,E,pos,idx,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge,badNM:[...new Set(badNM)],badOri};
+  return {V,F,E,pos,idx,flat,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge,badNM:[...new Set(badNM)],badOri};
 }
 
 /* ---------- helpers ---------- */
@@ -477,11 +475,11 @@ function edgesFromVertexField(topo,vN){
 
 /* ---------- metric 1: concave dihedral edges ---------- */
 function metricDihedral(topo,capDeg){
-  const {V,F,E,fn,fc,ef0,ef1,ea,eb}=topo;
+  const {V,F,E,fn,flat,fc,ef0,ef1,ea,eb}=topo;
   const cap=capDeg*Math.PI/180;
   const eN=new Float32Array(E),fN=new Float32Array(F),vN=new Float32Array(V);
   for(let e=0;e<E;e++){
-    const f=ef0[e],g=ef1[e];if(g<0)continue;
+    const f=ef0[e],g=ef1[e];if(g<0||flat[f]||flat[g])continue;
     let d=fn[3*f]*fn[3*g]+fn[3*f+1]*fn[3*g+1]+fn[3*f+2]*fn[3*g+2];
     if(d>1)d=1;else if(d<-1)d=-1;
     const ang=Math.acos(d);
@@ -673,8 +671,8 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall,locked){
   if(locked)for(let f=0;f<F;f++)if(locked[f]!==255)lab[f]=locked[f];
   return lab;
 }
-/* Majority filter on face labels: removes single-triangle spikes and "hooks" along colour boundaries.
-   A face takes the label shared by >=2 of its 3 neighbours. Never crosses cut walls, never touches frozen faces. */
+/* Majority filter on face labels: removes single-triangle spikes and "hooks" along color boundaries.
+   A face takes the label shared by >=2 of its 3 neighbors. Never crosses cut walls, never touches frozen faces. */
 function smoothLabels(topo,labels,wall,locked,iters){
   const {F,nbr,nbrE}=topo;
   let cur=labels;
@@ -787,7 +785,7 @@ function vertexMaxCavity(topo,eN){
   for(let e=0;e<E;e++){const x=eN[e];if(x>m[ea[e]])m[ea[e]]=x;if(x>m[eb[e]])m[eb[e]]=x;}
   return m;
 }
-// from vertex `start` walk neighbours within `radius` (euclid, around point p) and return the one with the highest cavity
+// from vertex `start` walk neighbors within `radius` (euclid, around point p) and return the one with the highest cavity
 function snapToCavity(topo,vMax,px,py,pz,start,radius){
   if(!(radius>0))return start;
   const {pos,vstart,vlist}=topo;
@@ -806,9 +804,9 @@ function snapToCavity(topo,vMax,px,py,pz,start,radius){
   return best;
 }
 function unsignedDihedral(topo,capDeg){
-  const {E,fn,ef0,ef1}=topo;const cap=capDeg*Math.PI/180,eU=new Float32Array(E);
+  const {E,fn,flat,ef0,ef1}=topo;const cap=capDeg*Math.PI/180,eU=new Float32Array(E);
   for(let e=0;e<E;e++){
-    const f=ef0[e],g=ef1[e];if(g<0)continue;
+    const f=ef0[e],g=ef1[e];if(g<0||flat[f]||flat[g])continue;
     let d=fn[3*f]*fn[3*g]+fn[3*f+1]*fn[3*g+1]+fn[3*f+2]*fn[3*g+2];
     if(d>1)d=1;else if(d<-1)d=-1;
     const a=Math.acos(d);if(a>1e-4)eU[e]=Math.min(1,a/cap);
@@ -1024,7 +1022,7 @@ function parseSTL(buf){
   const re=/vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g;
   const out=[];let m;
   while((m=re.exec(text)))out.push(+m[1],+m[2],+m[3]);
-  if(out.length%9||!out.length)throw new Error('STL: не удалось прочитать треугольники');
+  if(out.length%9||!out.length)throw new Error('STL: could not read the triangles');
   return Float32Array.from(out);
 }
 function parseOBJ(text){
@@ -1036,7 +1034,7 @@ function parseOBJ(text){
       for(let k=1;k+1<p.length;k++)for(const i of [p[0],p[k],p[k+1]])out.push(v[3*i],v[3*i+1],v[3*i+2]);
     }
   }
-  if(!out.length)throw new Error('OBJ: нет граней');
+  if(!out.length)throw new Error('OBJ: no faces found');
   return Float32Array.from(out);
 }
 const I4=()=>[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
@@ -1084,7 +1082,7 @@ function parse3MF(buf){
   lastTpl=files['Metadata/project_settings.config']||null;lastSlice=files['Metadata/slice_info.config']||null;lastPaint=null;
   const names=Object.keys(files);
   const rootName=names.find(n=>n.toLowerCase()==='3d/3dmodel.model')||names.find(n=>n.toLowerCase().endsWith('.model'));
-  if(!rootName)throw new Error('3MF: нет .model файла');
+  if(!rootName)throw new Error('3MF: no .model file inside');
   const docs={};
   const getDoc=path=>{
     const want=path.replace(/^\//,'').toLowerCase();
@@ -1095,10 +1093,12 @@ function parse3MF(buf){
   };
   const root=getDoc(rootName);
   // Bambu/Orca: modifier, negative and support parts are listed in model_settings.config; they are not model geometry
-  const skip=new Set();
+  const skip=new Set(),partExtruder=new Map();
   const ms=files['Metadata/model_settings.config'];
   if(ms){try{const d=new DOMParser().parseFromString(strFromU8(ms),'application/xml');
-    for(const p of d.getElementsByTagName('part')){const st=p.getAttribute('subtype');if(st&&st!=='normal_part')skip.add(p.getAttribute('id'));}}catch(_){}}
+    for(const p of d.getElementsByTagName('part')){const st=p.getAttribute('subtype');if(st&&st!=='normal_part')skip.add(p.getAttribute('id'));
+      const ext=el=>{for(const m of el.children)if(m.tagName==='metadata'&&m.getAttribute('key')==='extruder')return +m.getAttribute('value')||0;return 0;};
+      partExtruder.set(p.getAttribute('id'),ext(p)||ext(p.parentNode)||1);}}catch(_){}}
   const chunks=[],pchunks=[];let total=0,anyPaint=false;
   const emit=(doc,id,M,depth)=>{
     if(depth>8)return;
@@ -1112,8 +1112,9 @@ function parse3MF(buf){
         out[3*i+2]=x*M[2]+y*M[6]+z*M[10]+M[14];
       }
       chunks.push(out);total+=out.length;
-      // unpainted triangles print with filament 1 in Bambu, so they come back as colour 1
-      const pl=new Uint8Array(tris.length/3);if(o.mesh.paint){anyPaint=true;for(let i=0;i<pl.length;i++)pl[i]=o.mesh.paint[i]===255?0:o.mesh.paint[i];}
+      // unpainted triangles print with the filament assigned to the part, so they come back as that color
+      const ex=partExtruder.get(id)||1,base=ex<=PALETTE_DEF.length?ex-1:254;
+      const pl=new Uint8Array(tris.length/3);if(o.mesh.paint){anyPaint=true;for(let i=0;i<pl.length;i++)pl[i]=o.mesh.paint[i]===255?base:o.mesh.paint[i];}
       pchunks.push(pl);
     }
     for(const c of o.components){
@@ -1124,7 +1125,7 @@ function parse3MF(buf){
   };
   for(const it of root.items)emit(root,it.objectid,it.t,0);
   if(!total){for(const id of root.objects.keys())emit(root,id,I4(),0);}
-  if(!total)throw new Error('3MF: в файле нет мешей');
+  if(!total)throw new Error('3MF: no meshes in the file');
   const soup=new Float32Array(total);let off=0;
   for(const c of chunks){soup.set(c,off);off+=c.length;}
   if(anyPaint){lastPaint=new Uint8Array(total/9);let o2=0;for(const p of pchunks){lastPaint.set(p,o2);o2+=p.length;}}
@@ -1157,6 +1158,7 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamp
 scene.add(new THREE.HemisphereLight(0xffffff,0x404858,1.0));
 const dl=new THREE.DirectionalLight(0xffffff,1.6);camera.add(dl);dl.position.set(0.5,0.8,1);scene.add(camera);
 const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+let seedBackup=null,cutBackup=null;
 let mesh=null,bndLines=null,cutLines=null;
 // everything that belongs to the model lives in mg, so the model can be rotated without touching the bed plane or the camera
 const mg=new THREE.Group();scene.add(mg);
@@ -1178,7 +1180,7 @@ const GAMMA=3;
 for(const [id,fmt] of SL){
   const el=$(id),o=el.parentElement.querySelector('output'),def=el.value;
   let rb=null;
-  if(el.parentElement.classList.contains('sl')){rb=document.createElement('button');rb.className='rs';rb.textContent='↺';rb.dataset.tip='Вернуть значение по умолчанию ('+fmt(def)+'). Или двойной клик по полосе.';el.parentElement.appendChild(rb);}
+  if(el.parentElement.classList.contains('sl')){rb=document.createElement('button');rb.className='rs';rb.textContent='↺';rb.dataset.tip='Back to the default ('+fmt(def)+'). Double-clicking the slider does the same.';el.parentElement.appendChild(rb);}
   const upd=()=>{o.textContent=fmt(el.value);if(rb)rb.classList.toggle('show',el.value!==def);};
   const reset=()=>{if(el.value===def)return;el.value=def;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));};
   if(rb)rb.onclick=reset;el.addEventListener('dblclick',reset);
@@ -1188,7 +1190,7 @@ const P=()=>({dihedral:{cap:+$('dh-cap').value},curvature:{smooth:+$('cv-sm').va
 
 // ---- palette
 for(let i=0;i<PALETTE.length;i++){
-  const b=document.createElement('button');b.style.background=PALETTE[i];b.dataset.tip='Цвет '+(i+1)+'. Клавиша '+(i+1)+'. Двойной клик: изменить цвет.';b.textContent=i+1;b.style.color='#000';b.style.fontWeight='700';
+  const b=document.createElement('button');b.style.background=PALETTE[i];b.dataset.tip='Color '+(i+1)+'. Key '+(i+1)+'. Double-click to edit.';b.textContent=i+1;b.style.color='#000';b.style.fontWeight='700';
   b.onclick=()=>setActive(i);
   b.ondblclick=()=>{setActive(i);$('pal-pick').click();};
   $('sw').appendChild(b);
@@ -1204,41 +1206,41 @@ function applyPalette(){
 function setActive(i){S.active=i;[...$('sw').children].forEach((c,j)=>c.classList.toggle('on',j===i));$('pal-pick').value=PALETTE[i];}
 setActive(0);
 $('pal-pick').addEventListener('input',e=>{
-  // editing a colour while filament colours are shown would be overwritten; switch to own palette
+  // editing a color while filament colors are shown would be overwritten; switch to own palette
   if($('pal-fil').checked)$('pal-fil').checked=false;
   PALETTE_USER[S.active]=e.target.value;
   try{localStorage.setItem('seamster_palette',JSON.stringify(PALETTE_USER));}catch(_){}
   applyPalette();
 });
-$('pal-reset').onclick=()=>{PALETTE_USER=[...PALETTE_DEF];try{localStorage.removeItem('seamster_palette');}catch(_){}applyPalette();toast('Цвета сброшены');};
+$('pal-reset').onclick=()=>{PALETTE_USER=[...PALETTE_DEF];try{localStorage.removeItem('seamster_palette');}catch(_){}applyPalette();toast('Colors reset');};
 
 // ---- loading
 async function loadSoup(soup,name,tpl,paint){
   S.serial++;setBar(null);
-  log('Загрузка '+name+'…');await nextFrame();
+  log('Loading '+name+'…');await nextFrame();
   const t0=performance.now();
   const w=weldSoup(soup);const t1=performance.now();
   const topo=buildTopology(w.pos,w.idx);const t2=performance.now();
   const bvh=buildBVH(w.pos,w.idx);const t3=performance.now();
   S.topo=topo;S.bvh=bvh;S.info=w;S.cache={};S.res=null;S.seeds=[];S.labels=null;S.stats=null;S.name=name;S.cuts=[];S.cur=null;S.wall=null;S.vMax=null;S.preview=null;S.cf=null;S.exKey='';S.locked=new Uint8Array(topo.F).fill(255);S.lockedN=0;S.modif={};S.rot={x:0,y:0,z:0};clearModPreview();modKey='';
+  seedBackup=null;cutBackup=null;S.eraseUndo=null;S.closing=false;S.bb=null;S.codes={};
   S.tplModel=S.tplSaved||null;
   if(tpl&&tpl.settings)setTemplate(tpl.settings,tpl.slice,true);
   renderTplBox();
-  S.filColors=null;try{if(S.tplModel)S.filColors=JSON.parse(strFromU8(S.tplModel.settings)).filament_colour||null;}catch(_){}
-  $('pal-fil-row').style.display=S.filColors?'':'none';if(!S.filColors)$('pal-fil').checked=false;
+  syncFilColors();
   S.loadMs={weld:t1-t0,topo:t2-t1,bvh:t3-t2};
   $('empty').style.display='none';
   buildDisplay(topo);
   let open=0;for(let e=0;e<topo.E;e++)if(topo.ef1[e]<0)open++;
-  S.openEdges=open;S.meshNote=`${name}\nV ${topo.V.toLocaleString()}  F ${topo.F.toLocaleString()}  E ${topo.E.toLocaleString()}\n`+
-    `открытых рёбер: ${open}${open?'  (сетка не замкнута!)':''}  Эйлер: ${topo.V-topo.E+topo.F}\n`+
-    (w.flipped?'нормали были внутрь — перевёрнуты\n':'')+(w.droppedFaces?`отброшено вырожденных граней: ${w.droppedFaces}\n`:'')+
-    `загрузка: weld ${S.loadMs.weld.toFixed(0)} мс, topo ${S.loadMs.topo.toFixed(0)} мс, BVH ${S.loadMs.bvh.toFixed(0)} мс`;
+  S.meshNote=`${name}\nV ${topo.V.toLocaleString('en-US')}  F ${topo.F.toLocaleString('en-US')}  E ${topo.E.toLocaleString('en-US')}\n`+
+    `open edges: ${open}${open?'  (mesh is not closed!)':''}  Euler:  ${topo.V-topo.E+topo.F}\n`+
+    (w.flipped?'normals pointed inward and were flipped\n':'')+(w.droppedFaces?`degenerate faces dropped: ${w.droppedFaces}\n`:'')+
+    `load: weld ${S.loadMs.weld.toFixed(0)} ms, topology ${S.loadMs.topo.toFixed(0)} ms, BVH ${S.loadMs.bvh.toFixed(0)} ms`;
   S.lockHist=[];
   if(paint){
     let skipped=0,n=0;
     for(let i=0;i<paint.length;i++){const f=w.fmap[i];if(f<0)continue;const l=paint[i];if(l===254){skipped++;continue;}S.locked[f]=l;n++;}
-    S.lockedN=n;S.importNote=`Раскраска из 3MF загружена и заморожена (${n.toLocaleString()} треугольников).`+(skipped?` Пропущено ${skipped.toLocaleString()}: они поделены кистью в слайсере, докрась их семенами.`:'');
+    S.lockedN=n;S.importNote=`Colors from the 3MF were loaded and frozen (${n.toLocaleString('en-US')} triangles).`+(skipped?` Skipped ${skipped.toLocaleString('en-US')}: split by the slicer brush or painted with filament 7+. Paint them with seeds.`:'');
   }else S.importNote='';
   meshCheck(topo);
   syncRotUI();applyRotation();$('ex-name').value=baseName()+'_painted';
@@ -1261,45 +1263,44 @@ function buildDisplay(topo){
 }
 async function openFile(file,handle){
   try{
-    const ext=file.name.split('.').pop().toLowerCase();
     const buf=await file.arrayBuffer();
-    S.src={name:file.name,buf,handle:handle||null,mtime:file.lastModified};
-    await loadBuf(buf,file.name);
-  }catch(err){log('Ошибка: '+err.message);console.error(err);}
+    await loadBuf(buf,file.name,handle||null);
+  }catch(err){toast('Could not open '+file.name+': '+err.message,6000);console.error(err);}
 }
-async function loadBuf(buf,name){
+async function loadBuf(buf,name,handle){
   const ext=name.split('.').pop().toLowerCase();
   if(ext==='seamster')return loadSession(buf);
   let soup;lastTpl=null;lastSlice=null;lastPaint=null;
   if(ext==='stl')soup=parseSTL(buf);
   else if(ext==='obj')soup=parseOBJ(new TextDecoder().decode(buf));
   else if(ext==='3mf')soup=parse3MF(buf);
-  else throw new Error('Формат .'+ext+' не поддерживается');
+  else throw new Error('Files of type .'+ext+' are not supported');
+  S.src={name,buf,handle:handle||null};S.sample=null;
   await loadSoup(soup,name,ext==='3mf'&&lastTpl?{settings:lastTpl,slice:lastSlice}:null,ext==='3mf'?lastPaint:null);
 }
 async function pickAndOpen(){
   if(window.showOpenFilePicker){
     try{
-      const [h]=await showOpenFilePicker({types:[{description:'3D модели',accept:{'application/octet-stream':['.stl','.obj','.3mf','.seamster']}}]});
+      const [h]=await showOpenFilePicker({types:[{description:'3D models',accept:{'application/octet-stream':['.stl','.obj','.3mf','.seamster']}}]});
       return openFile(await h.getFile(),h);
     }catch(e){if(e&&e.name==='AbortError')return;console.warn('showOpenFilePicker:',e);}
   }
   $('file').click();
 }
 async function reloadModel(){
-  if(!S.src){toast('Нечего перезагружать: модель из теста');return;}
+  if(!S.src){toast('Nothing to reload: this is a sample model');return;}
   try{
-    let buf=S.src.buf,name=S.src.name;
-    if(S.src.handle){const f=await S.src.handle.getFile();buf=await f.arrayBuffer();S.src.buf=buf;toast('Перечитано с диска');}
-    else toast('Перезагружено из памяти (файл не перечитывается: открой через кнопку)');
-    await loadBuf(buf,name);
-  }catch(err){log('Ошибка перезагрузки: '+err.message);console.error(err);}
+    const {name,handle}=S.src;let buf=S.src.buf;
+    if(handle){const f=await handle.getFile();buf=await f.arrayBuffer();toast('Re-read from disk');}
+    else toast('Reloaded from memory. To re-read from disk, open the file with the Open button');
+    await loadBuf(buf,name,handle);
+  }catch(err){toast('Reload failed: '+err.message,6000);console.error(err);}
 }
 $('open-btn').onclick=pickAndOpen;
 $('reload').onclick=reloadModel;
 $('file').addEventListener('change',e=>{if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';});
-$('t-fig').onclick=()=>{S.src=null;loadSoup(makeFigurineSoup(),'test: фигурка');};
-$('t-rock').onclick=()=>{S.src=null;loadSoup(makeRockSoup(),'test: камень');};
+$('t-fig').onclick=()=>{S.src=null;S.sample='fig';loadSoup(makeFigurineSoup(),'Sample figurine');};
+$('t-rock').onclick=()=>{S.src=null;S.sample='rock';loadSoup(makeRockSoup(),'Sample rock');};
 addEventListener('dragover',e=>{e.preventDefault();$('drop').style.display='flex';});
 addEventListener('dragleave',e=>{if(e.relatedTarget===null)$('drop').style.display='none';});
 addEventListener('drop',async e=>{
@@ -1312,15 +1313,22 @@ addEventListener('drop',async e=>{
 // ---- Bambu template (project_settings.config + slice_info.config)
 function parseTpl(settings,slice,from){
   try{const j=JSON.parse(strFromU8(settings));
-    return {settings,slice:slice||null,version:j.version||null,area:j.printable_area||null,ph:parseFloat(j.printable_height)||null,nfil:(j.filament_colour||[]).length,from};
+    return {settings,slice:slice||null,version:j.version||null,area:j.printable_area||null,ph:parseFloat(j.printable_height)||null,nfil:(j.filament_colour||[]).length,colors:(j.filament_colour||[]).map(h=>isHex(h)?h.slice(0,7):null),from};
   }catch(_){return null;}
 }
+const isHex=h=>typeof h==='string'&&/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(h);
+function syncFilColors(){
+  const fc=S.tplModel&&S.tplModel.colors;
+  S.filColors=fc&&fc.length?fc:null;S.exKey='';
+  $('pal-fil-row').style.display=S.filColors?'':'none';if(!S.filColors)$('pal-fil').checked=false;
+  if($('pal-fil').checked)applyPalette();
+}
 function setTemplate(settings,slice,fromModel){
-  const tp=parseTpl(settings,slice,fromModel?'из открытого 3MF':'выбран вручную');
+  const tp=parseTpl(settings,slice,fromModel?'the opened 3MF':'picked by hand');
   if(!tp){renderTplBox();return false;}
   if(fromModel){
-    // a model saved with 1 filament would make Bambu show every colour as filament 1: prefer the saved template then
-    if(S.tplSaved&&S.tplSaved.nfil>tp.nfil){S.tplModel=S.tplSaved;toast(`В открытом 3MF филаментов ${tp.nfil}: беру сохранённый шаблон (${S.tplSaved.nfil})`);}
+    // a model saved with 1 filament would make Bambu show every color as filament 1: prefer the saved template then
+    if(S.tplSaved&&S.tplSaved.nfil>tp.nfil){S.tplModel=S.tplSaved;toast(`The opened 3MF has only ${tp.nfil} filament(s): using the saved template (${S.tplSaved.nfil})`);}
     else S.tplModel=tp;
   }else{
     S.tplModel=S.tplSaved=tp;
@@ -1331,7 +1339,7 @@ function setTemplate(settings,slice,fromModel){
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
 function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 function loadSavedTemplate(){
-  try{const a=localStorage.getItem('seamster_tpl');if(a){const s=localStorage.getItem('seamster_slice');const tp=parseTpl(unb64(a),s?unb64(s):null,'сохранён в браузере');if(tp){S.tplSaved=S.tplModel=tp;}renderTplBox();}}catch(_){}
+  try{const a=localStorage.getItem('seamster_tpl');if(a){const s=localStorage.getItem('seamster_slice');const tp=parseTpl(unb64(a),s?unb64(s):null,'saved in this browser');if(tp){S.tplSaved=S.tplModel=tp;}renderTplBox();}}catch(_){}
 }
 function bedCenter(){
   const m=S.tplModel;let cx=128,cy=128,ok=false;
@@ -1343,8 +1351,8 @@ function bedCenter(){
 }
 function renderTplBox(){
   const b=$('tplbox'),m=S.tplModel;
-  if(m){b.className='tplbox';const bc=bedCenter();b.innerHTML=`✓ Шаблон Bambu ${escXml(m.version||'?')}, филаментов: ${m.nfil}`;b.dataset.tip=`Источник: ${m.from}. Слотов филамента: ${m.nfil}. Центр стола: ${bc.cx}×${bc.cy} мм.`;}
-  else{b.className='tplbox warn';b.innerHTML='⚠ Нет шаблона Bambu: цвета могут не прочитаться.';b.dataset.tip='Без шаблона Bambu Studio пишет «old version, geometry only». Нажми «Шаблон Bambu…» и выбери любой 3MF, сохранённый в Bambu Studio: один раз, запомнится в браузере. Без шаблона модель ставится в центр 128×128 мм.';}
+  if(m){b.className='tplbox';const bc=bedCenter();b.innerHTML=`✓ Bambu template ${escXml(m.version||'?')}, filaments: ${m.nfil}`;b.dataset.tip=`Source: ${m.from}. Filament slots: ${m.nfil}. Plate center: ${bc.cx}×${bc.cy} mm.`;}
+  else{b.className='tplbox warn';b.innerHTML='⚠ No Bambu template: colors may be lost.';b.dataset.tip='Without a template Bambu Studio reports an old version and loads geometry only. Click Bambu template… and pick any 3MF saved by Bambu Studio. You do this once, the browser remembers it. Without a template the model is placed at 128×128 mm.';}
 }
 $('tpl-btn').onclick=()=>$('tpl-file').click();
 $('tpl-file').addEventListener('change',async e=>{
@@ -1352,11 +1360,11 @@ $('tpl-file').addEventListener('change',async e=>{
   try{
     const files=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>x.name==='Metadata/project_settings.config'||x.name==='Metadata/slice_info.config'});
     const st=files['Metadata/project_settings.config'];
-    if(!st)throw new Error('в этом 3MF нет Metadata/project_settings.config (это не проект Bambu Studio)');
-    if(!setTemplate(st,files['Metadata/slice_info.config'],false))throw new Error('project_settings.config не читается как JSON');
-    S.exKey='';toast('Шаблон принят');
-    if(S.labels)renderExportPanel();
-  }catch(err){toast('Шаблон: '+err.message);}
+    if(!st)throw new Error('this 3MF has no Metadata/project_settings.config, so it is not a Bambu Studio project');
+    if(!setTemplate(st,files['Metadata/slice_info.config'],false))throw new Error('project_settings.config is not valid JSON');
+    syncFilColors();toast('Template accepted');
+    renderExportPanel();
+  }catch(err){toast('Template: '+err.message);}
 });
 
 // ---- metric
@@ -1365,7 +1373,7 @@ async function computeMetric(){
   const m=S.metric,params=P()[m],sig=m+JSON.stringify(params);
   if(S.cache[sig]){S.res=S.cache[sig];afterMetric();return;}
   const my=++S.serial;
-  log(S.meshNote+'\n\nСчитаю метрику: '+m+'…');await nextFrame();
+  log(S.meshNote+'\n\nComputing cavities: '+m+'…');await nextFrame();
   const t0=performance.now();let r;
   if(m==='dihedral')r=metricDihedral(t,params.cap);
   else if(m==='curvature')r=metricCurvature(t,params.smooth);
@@ -1397,7 +1405,7 @@ $('lam').addEventListener('input',()=>debounce(()=>{runSeg();refreshVisual();},4
 $('smooth').addEventListener('input',()=>debounce(()=>{runSeg();refreshVisual();},40));
 $('ov-bnd').addEventListener('change',refreshVisual);
 $('show-seeds').addEventListener('change',()=>{seedGroup.visible=$('show-seeds').checked;});
-function toggleSeeds(){const c=$('show-seeds');c.checked=!c.checked;seedGroup.visible=c.checked;toast(c.checked?'Семена видны':'Семена скрыты (V)');}
+function toggleSeeds(){const c=$('show-seeds');c.checked=!c.checked;seedGroup.visible=c.checked;toast(c.checked?'Seeds shown':'Seeds hidden (V)');}
 function setMode(m){S.mode=m;document.querySelectorAll('#hud-display [data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===m));refreshVisual();}
 document.querySelectorAll('#hud-display [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 for(const id of ['layer-mm','over-deg'])$(id).addEventListener('input',()=>{updateShaderUniforms();});
@@ -1414,7 +1422,7 @@ function refreshVisual(){
   const col=mesh.geometry.attributes.color,a=col.array,{F,idx}=t,res=S.res;
   const mode=S.mode;
   $('legend').style.display=mode==='heat'?'block':'none';
-  const shaderMode=mode==='zebra'||mode==='layers'||mode==='over';
+  const shaderMode=mode==='layers'||mode==='over';
   mesh.material=shaderMode?shaderMat:mat;updateShaderUniforms();
   if(!shaderMode)for(let f=0;f<F;f++){
     for(let k=0;k<3;k++){
@@ -1445,21 +1453,21 @@ function refreshVisual(){
   }
   // text
   let st=S.meshNote||'';
-  if(res)st+=`\n\nметрика ${S.metric}: ${res.ms.toFixed(0)} мс`+(res.ref?` (норм. по p98 = ${res.ref.toExponential(2)})`:'');
-  if(S.labels)st+=`\nсегментация: ${S.segMs.toFixed(0)} мс, семян ${S.seeds.length}`;
+  if(res)st+=`\n\ncavities (${S.metric}): ${res.ms.toFixed(0)} ms`+(res.ref?` (normalized by p98 = ${res.ref.toExponential(2)})`:'');
+  if(S.labels)st+=`\nsegmentation: ${S.segMs.toFixed(0)} ms, seeds ${S.seeds.length}`;
   log(st);
   renderExportPanel();updateButtons();updateFreezeNote();
   renderUStats();updateSwatchFreeze();scheduleModPreview();
   const sd=$('stats');
   if(S.stats&&S.stats.n){
     const s=S.stats,r=s.meshMean>0?s.meanCav/s.meshMean:0;
-    sd.textContent=`рёбер границы: ${s.n}\nдлина: ${s.length.toFixed(3)} (диагональ=1)\ncavity на границе: ${s.meanCav.toFixed(2)}\ncavity в среднем по модели: ${s.meshMean.toFixed(2)}\nграница в ${r>0?r.toFixed(1):'—'}× «впаднее» среднего\nдлина границы выше порога: ${(s.fracHigh*100).toFixed(0)}%`;
-  }else sd.textContent=S.seeds.length?'Нужно минимум два разных цвета семян.':(S.wallCount?'Разрез есть. Нажми S (инструмент «Семена») и ткни в каждую часть: цвет зальёт её до разреза.':'Поставь семена (клик по модели).');
+    sd.textContent=`border edges: ${s.n}\nlength: ${s.length.toFixed(3)} (model diagonal = 1)\ncavity on the border: ${s.meanCav.toFixed(2)}\ncavity, model average: ${s.meshMean.toFixed(2)}\nborder is ${r>0?r.toFixed(1):'—'}× deeper than average\nborder length above threshold: ${(s.fracHigh*100).toFixed(0)}%`;
+  }else sd.textContent=S.seeds.length?'Needs seeds of at least two different colors.':(S.wallCount?'The cut is there. Press S (Seeds) and click each part: the color fills it up to the cut.':'Click the model to place seeds.');
   if(S.wallCount&&res){
     let Lw=0,Lcw=0,La=0,Lca=0;
     for(let e=0;e<E;e++){const l=t.elen[e];La+=l;Lca+=l*res.eN[e];if(S.wall[e]){Lw+=l;Lcw+=l*res.eN[e];}}
     const mw=Lw?Lcw/Lw:0,ma=La?Lca/La:0;
-    sd.textContent+=`\n\nразрез: ${S.wallCount} рёбер, длина ${Lw.toFixed(3)}\ncavity на разрезе: ${mw.toFixed(2)} (по модели ${ma.toFixed(2)})`;
+    sd.textContent+=`\n\ncut: ${S.wallCount} edges, length ${Lw.toFixed(3)}\ncavity on the cut: ${mw.toFixed(2)} (model ${ma.toFixed(2)})`;
   }
 }
 
@@ -1479,16 +1487,16 @@ function rebuildSeedMarkers(){
   seedGroup.add(seedInst);
 }
 function seedsChanged(){rebuildSeedMarkers();runSeg();refreshVisual();}
-let strokeId=0,seedBackup=null,cutBackup=null;
+let strokeId=0;
 function undoSeed(){
   if(undoLock())return;
-  if(!S.seeds.length){if(seedBackup){S.seeds=seedBackup;seedBackup=null;toast('Семена восстановлены');seedsChanged();}return;}
+  if(!S.seeds.length){if(seedBackup){S.seeds=seedBackup;seedBackup=null;toast('Seeds restored');seedsChanged();}return;}
   const st=S.seeds[S.seeds.length-1].stroke;
   if(st)while(S.seeds.length&&S.seeds[S.seeds.length-1].stroke===st)S.seeds.pop();else S.seeds.pop();
   seedsChanged();
 }
 $('undo').onclick=undoSeed;
-$('clear').onclick=()=>{if(S.seeds.length){seedBackup=S.seeds;toast('Очищено. Z вернёт');}S.seeds=[];seedsChanged();};
+$('clear').onclick=()=>{if(S.seeds.length){seedBackup=S.seeds;toast('Cleared. Z brings them back');}S.seeds=[];seedsChanged();};
 let down=null,painting=false,lastP=null;
 function pickAt(e){
   const rect=renderer.domElement.getBoundingClientRect();
@@ -1524,6 +1532,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   if(Math.hypot(h.p[0]-lastP[0],h.p[1]-lastP[1],h.p[2]-lastP[2])<BRUSH_STEP)return;
   lastP=h.p;S.seeds.push({face:h.face,label:S.active,stroke:strokeId});rebuildSeedMarkers();
 });
+renderer.domElement.addEventListener('pointercancel',()=>{down=null;if(painting){painting=false;seedsChanged();}});
 renderer.domElement.addEventListener('pointerup',e=>{
   if(painting){painting=false;down=null;seedsChanged();return;}
   if(!down||!S.bvh||e.button!==0)return;
@@ -1547,11 +1556,17 @@ function setSpace(on){
 }
 addEventListener('keyup',e=>{if(e.code==='Space')setSpace(false);});
 addEventListener('blur',()=>setSpace(false));
+const KEY_CODES={BracketLeft:'[',BracketRight:']',Slash:'/'};
+function keyOf(e){
+  const k=e.key.toLowerCase();
+  if(k.length!==1||k.charCodeAt(0)<128)return k;
+  return /^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():KEY_CODES[e.code]||k;
+}
 addEventListener('keydown',e=>{
   const tg=e.target;
   if(tg&&(tg.tagName==='INPUT'&&/^(text|number|search)$/i.test(tg.type)||tg.tagName==='TEXTAREA'))return;
   if(e.code==='Space'){e.preventDefault();setSpace(true);return;}
-  const k=e.key.toLowerCase();
+  const k=keyOf(e);
   if((e.ctrlKey||e.metaKey)&&k==='z'&&!e.shiftKey){e.preventDefault();if(S.tool==='cut')undoCut();else undoSeed();return;}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(k>='1'&&k<='6'){setActive(+k-1);}
@@ -1636,9 +1651,9 @@ function onCutClick(h){
   const v=cutVertexFromHit(h);
   if(!S.cur){S.cur={pts:[v],segs:[]};commitCut();return;}
   const last=S.cur.pts[S.cur.pts.length-1];
-  if(v===last){toast('Точка совпала с предыдущей. Приблизь камеру или уменьши «Захват точки»');return;}
+  if(v===last){toast('Same point as the previous one. Zoom in or lower Point snap');return;}
   const p=pathFor(last,v);
-  if(!p){toast('Нет пути между точками: это разные куски сетки');return;}
+  if(!p){toast('No path between these points: they are on separate pieces of the mesh');return;}
   S.cur.pts.push(v);S.cur.segs.push(p.edges);
   if(v===S.cur.pts[0]&&S.cur.pts.length>=4){S.cur.closed=true;S.cuts.push(S.cur);S.cur=null;}
   commitCut();
@@ -1651,16 +1666,16 @@ function closeLoop(){
 }
 function finishLine(){if(!S.cur)return;if(S.cur.pts.length>=2)S.cuts.push(S.cur);S.cur=null;commitCut();}
 function undoCut(){
-  if(!S.cur&&S.eraseUndo){S.cuts=S.eraseUndo;commitCut();toast('Стирание отменено');return;}
-  if(!S.cur&&!S.cuts.length&&cutBackup){S.cuts=cutBackup;cutBackup=null;toast('Разрезы восстановлены');commitCut();return;}
+  if(!S.cur&&S.eraseUndo){S.cuts=S.eraseUndo;commitCut();toast('Erase undone');return;}
+  if(!S.cur&&!S.cuts.length&&cutBackup){S.cuts=cutBackup;cutBackup=null;toast('Cuts restored');commitCut();return;}
   if(S.cur){S.cur.pts.pop();S.cur.segs.pop();if(!S.cur.pts.length)S.cur=null;}
   else if(S.cuts.length){const g=S.cuts.pop().grp;if(g)while(S.cuts.length&&S.cuts[S.cuts.length-1].grp===g)S.cuts.pop();}
   commitCut();
 }
-function clearCuts(){if(S.cuts.length){cutBackup=S.cuts;toast('Стёрто. Z вернёт');}S.cuts=[];S.cur=null;commitCut();}
+function clearCuts(){if(S.cuts.length){cutBackup=S.cuts;toast('Erased. Z brings it back');}S.cuts=[];S.cur=null;commitCut();}
 let freezeGrp=0;
 function freezeSeams(onlyLabel){
-  if(!S.labels){toast('Сначала раскрась модель семенами');return;}
+  if(!S.labels){toast('Paint the model with seeds first');return;}
   const t=S.topo,L=S.labels,{E,ef0,ef1,ea,eb}=t;
   const adj=new Map(),B=[];
   for(let e=0;e<E;e++){
@@ -1671,7 +1686,7 @@ function freezeSeams(onlyLabel){
     B.push(e);
     for(const v of [ea[e],eb[e]]){let l=adj.get(v);if(!l){l=[];adj.set(v,l);}l.push(e);}
   }
-  if(!B.length){toast('Нет незафиксированных швов');return;}
+  if(!B.length){toast('No new seams to convert');return;}
   const used=new Set(),chains=[];
   const other=(e,v)=>ea[e]===v?eb[e]:ea[e];
   const walk=(v0,e0)=>{
@@ -1687,7 +1702,7 @@ function freezeSeams(onlyLabel){
   for(const [v,l] of adj)for(const e of l)if(!used.has(e))walk(v,e);   // pure loops
   const grp=++freezeGrp;
   for(const c of chains)S.cuts.push({pts:[c.a,c.b],segs:[c.edges],closed:c.a===c.b,grp});
-  toast(`Зафиксировано: ${B.length} рёбер, ${chains.length} участков`);
+  toast(`Converted to lines: ${B.length} edges, ${chains.length} sections`);
   commitCut();
 }
 function eraseCutAt(h,whole){
@@ -1698,15 +1713,15 @@ function eraseCutAt(h,whole){
   if(whole){
     let bi=-1,bd=R;
     S.cuts.forEach((c,i)=>{for(const seg of c.segs)for(const e of seg){const d=md(e);if(d<bd){bd=d;bi=i;}}});
-    if(bi<0){toast('Рядом нет линии');return;}
+    if(bi<0){toast('No line nearby');return;}
     S.cuts.splice(bi,1);n=1;
   }else{
     for(const c of S.cuts)c.segs=c.segs.map(seg=>seg.filter(e=>{if(md(e)<R){n++;return false;}return true;}));
     S.cuts=S.cuts.filter(c=>c.segs.some(s=>s.length));
-    if(!n){toast('Рядом нет линии (ластик '+$('cut-er').value+' px)');return;}
+    if(!n){toast('No line nearby (eraser '+$('cut-er').value+' px)');return;}
   }
   commitCut();S.eraseUndo=snap;
-  toast(whole?'Участок линии стёрт (Z вернёт)':'Стёрто рёбер: '+n+' (Z вернёт). Дорисуй разрезом L: концы прилипнут к линии');
+  toast(whole?'Line section erased (Z brings it back)':'Edges erased: '+n+' (Z brings them back). Redraw with Cut (L): ends snap to the line');
 }
 $('fz-all').onclick=()=>freezeSeams(-1);
 $('fz-col').onclick=()=>freezeSeams(S.active);
@@ -1716,14 +1731,14 @@ function updateButtons(){
   $('fc-off').disabled=!S.lockedN;$('fc-offall').disabled=!S.lockedN;$('ss-save').disabled=!S.topo;$('reload').disabled=!S.src;
   $('cut-close').disabled=!(cur&&S.cur.pts.length>=3);$('cut-end').disabled=!cur;
   $('cut-undo').disabled=!(cur||S.cuts.length||cutBackup);$('cut-clear').disabled=!S.cuts.length&&!cur;
-  $('undo').disabled=!(S.seeds.length||seedBackup);$('clear').disabled=!S.seeds.length;
+  $('undo').disabled=!(S.seeds.length||seedBackup||S.lockHist&&S.lockHist.length);$('clear').disabled=!S.seeds.length;
 }
 function setTool(tool){
   S.tool=tool;
   document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('cutpanel').style.display=tool==='cut'?'':'none';$('seedpanel').style.display=tool==='seed'?'':'none';
   if(tool==='cut')setBrush(false);
-  renderer.domElement.style.cursor=tool==='cut'?'crosshair':'';
+  renderer.domElement.style.cursor=tool==='cut'||S.brush?'crosshair':'';
   clearPreview();
 }
 document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -1734,7 +1749,7 @@ function updatePreview(){
   const h=pickAt(lastMouse);if(!h){clearPreview();return;}
   const v=cutVertexFromHit(h),last=S.cur.pts[S.cur.pts.length-1];
   const closing=v===S.cur.pts[0]&&S.cur.pts.length>=3;
-  if(closing!==S.closing){S.closing=closing;if(closing)toast('Клик: замкнуть кольцо');rebuildCutMarkers();}
+  if(closing!==S.closing){S.closing=closing;if(closing)toast('Click to close the loop');rebuildCutMarkers();}
   if(v===last){clearPreview();return;}
   const p=pathFor(last,v);
   drawPreview(p&&p.edges);
@@ -1750,7 +1765,7 @@ $('cut-convex').addEventListener('change',updatePreview);
 function stepK(d){
   const el=$('cut-k'),nv=Math.max(0,Math.min(K_LIST.length-1,+el.value+d));
   if(nv===+el.value)return;
-  el.value=nv;el.dispatchEvent(new Event('input'));toast('Прилипание пути: '+getK());
+  el.value=nv;el.dispatchEvent(new Event('input'));toast('Path pull: '+getK());
 }
 let wheelAcc=0;
 view.addEventListener('wheel',e=>{
@@ -1761,18 +1776,19 @@ view.addEventListener('wheel',e=>{
 },{capture:true,passive:false});
 addEventListener('keydown',e=>{
   if(S.tool!=='cut')return;
-  if(e.key==='[')stepK(-1);else if(e.key===']')stepK(1);
+  const k=keyOf(e);if(k==='[')stepK(-1);else if(k===']')stepK(1);
 });
 
 
 /* ================= session (.seamster = zip: session.json + model + frozen faces + template) ================= */
 const SESSION_SLIDERS=['dh-cap','cv-sm','lam','smooth','cut-k','cut-s','cut-snap','cut-er','md-push','md-depth','md-max'];
-async function saveSession(){
-  if(!S.topo){toast('Нечего сохранять');return;}
-  const test=S.src?null:(/фигурка/.test(S.name)?'fig':/камень/.test(S.name)?'rock':null);
-  if(!S.src&&!test){toast('Модель не из файла: сохранить нельзя');return;}
+async function saveSession(){try{await writeSession();}catch(err){toast('Could not save the session: '+err.message,6000);console.error(err);}}
+async function writeSession(){
+  if(!S.topo){toast('Nothing to save');return;}
+  const test=S.src?null:S.sample;
+  if(!S.src&&!test){toast('This model did not come from a file and cannot be saved');return;}
   const fname=(baseName().replace(/_painted$/,'')||'model')+'.seamster';
-  const handle=await askSaveHandle(fname,'Сессия Seamster','application/zip','.seamster');
+  const handle=await askSaveHandle(fname,'Seamster session','application/zip','.seamster');
   if(handle==='abort')return;
   const sliders={};for(const id of SESSION_SLIDERS)sliders[id]=$(id).value;
   const js={app:'Seamster',format:1,name:S.name,model:S.src?S.src.name:null,test,
@@ -1784,41 +1800,41 @@ async function saveSession(){
   if(S.tplModel){files['template/project_settings.config']=S.tplModel.settings;if(S.tplModel.slice)files['template/slice_info.config']=S.tplModel.slice;}
   const zip=zipSync(files,{level:6});
   await saveOut(handle,fname,zip,'application/zip');
-  toast('Сессия сохранена: '+(zip.length/1e6).toFixed(1)+' МБ');
+  toast('Session saved: '+(zip.length/1e6).toFixed(1)+' MB');
 }
 async function loadSession(buf){
   const files=unzipSync(new Uint8Array(buf));
-  if(!files['session.json'])throw new Error('это не файл сессии Seamster');
+  if(!files['session.json'])throw new Error('this is not a Seamster session file');
   const js=JSON.parse(strFromU8(files['session.json']));
   // settings first: the cavity metric is computed during the model load
   for(const [id,v] of Object.entries(js.sliders||{})){const el=$(id);if(el){el.value=v;el.dispatchEvent(new Event('input'));}}
-  if(js.metric){const r=document.querySelector(`input[name=m][value="${js.metric}"]`);if(r){r.checked=true;S.metric=js.metric;for(const k of ['dihedral','curvature'])$('p-'+k).style.display=k===S.metric?'':'none';}}
-  if(Array.isArray(js.palette)&&js.palette.length===6){PALETTE_USER=js.palette;try{localStorage.setItem('seamster_palette',JSON.stringify(PALETTE_USER));}catch(_){}applyPalette();}
+  if(js.metric==='dihedral'||js.metric==='curvature'){const r=document.querySelector(`input[name=m][value="${js.metric}"]`);if(r){r.checked=true;S.metric=js.metric;for(const k of ['dihedral','curvature'])$('p-'+k).style.display=k===S.metric?'':'none';}}
+  if(Array.isArray(js.palette)&&js.palette.length===PALETTE_DEF.length&&js.palette.every(isHex)){PALETTE_USER=js.palette;try{localStorage.setItem('seamster_palette',JSON.stringify(PALETTE_USER));}catch(_){}applyPalette();}
   let soup;lastTpl=null;lastSlice=null;lastPaint=null;
-  if(js.test){soup=js.test==='rock'?makeRockSoup():makeFigurineSoup();S.src=null;}
+  if(js.test){soup=js.test==='rock'?makeRockSoup():makeFigurineSoup();S.src=null;S.sample=js.test==='rock'?'rock':'fig';}
   else{
-    const key=Object.keys(files).find(k=>k.startsWith('model/'));if(!key)throw new Error('в сессии нет модели');
+    const key=Object.keys(files).find(k=>k.startsWith('model/'));if(!key)throw new Error('the session has no model inside');
     const mb=files[key],mname=key.slice(6),ext=mname.split('.').pop().toLowerCase(),ab=mb.buffer.slice(mb.byteOffset,mb.byteOffset+mb.byteLength);
     soup=ext==='stl'?parseSTL(ab):ext==='obj'?parseOBJ(new TextDecoder().decode(ab)):parse3MF(ab);
-    S.src={name:mname,buf:ab,handle:null};
+    S.src={name:mname,buf:ab,handle:null};S.sample=null;
   }
-  await loadSoup(soup,js.name||'session',null,null);
+  await loadSoup(soup,js.test?(js.test==='rock'?'Sample rock':'Sample figurine'):js.name||'session',null,null);
   const t=S.topo;
-  if(t.F!==js.F||t.V!==js.V||t.E!==js.E){toast('Сессия не подходит к модели (другое число граней). Загружена только модель',6000);return;}
+  if(t.F!==js.F||t.V!==js.V||t.E!==js.E){toast('The session does not match its model (different face count). Only the model was loaded',6000);return;}
   if(files['locked.bin']&&files['locked.bin'].length===t.F){S.locked=new Uint8Array(files['locked.bin']);countLocked();}
-  S.seeds=(js.seeds||[]).filter(s=>s.face<t.F).map(s=>s.stroke?s:{face:s.face,label:s.label});
+  S.seeds=(js.seeds||[]).filter(s=>Number.isInteger(s.face)&&s.face>=0&&s.face<t.F&&s.label>=0&&s.label<PALETTE.length).map(s=>s.stroke?s:{face:s.face,label:s.label});
   strokeId=Math.max(strokeId,...S.seeds.map(s=>s.stroke||0));
-  S.cuts=(js.cuts||[]).map(c=>({pts:c.pts,segs:c.segs,closed:c.closed,grp:c.grp||undefined}));
+  const okEdge=e=>Number.isInteger(e)&&e>=0&&e<t.E;
+  S.cuts=(js.cuts||[]).filter(c=>c.segs.every(s=>s.every(okEdge))).map(c=>({pts:c.pts,segs:c.segs,closed:c.closed,grp:c.grp||undefined}));
   freezeGrp=Math.max(freezeGrp,...S.cuts.map(c=>c.grp||0));
   if(js.rot){S.rot={x:+js.rot.x||0,y:+js.rot.y||0,z:+js.rot.z||0};syncRotUI();applyRotation();}
   S.codes=js.codes||{};S.modif=js.modif||{};S.exKey='';
   if(js.exName)$('ex-name').value=js.exName;
   const st=files['template/project_settings.config'];
-  if(st){const tp=parseTpl(st,files['template/slice_info.config']||null,'из сессии');if(tp)S.tplModel=tp;}
-  S.filColors=null;try{if(S.tplModel)S.filColors=JSON.parse(strFromU8(S.tplModel.settings)).filament_colour||null;}catch(_){}
-  $('pal-fil-row').style.display=S.filColors?'':'none';
+  if(st){const tp=parseTpl(st,files['template/slice_info.config']||null,'the session');if(tp)S.tplModel=tp;}
+  syncFilColors();
   renderTplBox();rebuildSeedMarkers();recutAll();
-  toast(`Сессия открыта: семян ${S.seeds.length}, линий ${S.cuts.length}`+(S.lockedN?`, заморожено ${(S.lockedN/t.F*100).toFixed(0)}%`:''),4000);
+  toast(`Session opened: ${S.seeds.length} seeds, ${S.cuts.length} lines`+(S.lockedN?`, ${(S.lockedN/t.F*100).toFixed(0)}% frozen`:''),4000);
 }
 $('ss-save').onclick=saveSession;
 
@@ -1831,10 +1847,10 @@ function meshCheck(topo){
   if(badLines){mg.remove(badLines);badLines.geometry.dispose();badLines.material.dispose();badLines=null;}
   if(S.mesh.ok){$('meshwarn').style.display='none';return;}
   const items=[];
-  if(open)items.push(`<b>${open.toLocaleString()}</b> открытых рёбер (дыры в сетке)`);
-  if(nm)items.push(`<b>${nm.toLocaleString()}</b> non-manifold рёбер (у ребра больше двух граней)`);
-  if(ori)items.push(`<b>${ori.toLocaleString()}</b> рёбер между перевёрнутыми гранями`);
-  $('mw-body').innerHTML=`<ul>${items.map(s=>'<li>'+s+'</li>').join('')}</ul>Почини модель в Bambu Studio, сохрани и открой здесь заново, иначе раскраска может пропасть зря. Красить можно и так, но на свой риск.`;
+  if(open)items.push(`<b>${open.toLocaleString('en-US')}</b> open edges (holes in the mesh)`);
+  if(nm)items.push(`<b>${nm.toLocaleString('en-US')}</b> non-manifold edges (more than two faces share an edge)`);
+  if(ori)items.push(`<b>${ori.toLocaleString('en-US')}</b> edges between flipped faces`);
+  $('mw-body').innerHTML=`<ul>${items.map(s=>'<li>'+s+'</li>').join('')}</ul>Repair the model in Bambu Studio, save it and open it here again before you paint. You can paint it as is, but repairing it later can lose the colors.`;
   $('meshwarn').style.display='block';
   const {ea,eb,pos,ef1}=topo,arr=[];
   const addE=e=>{const a=ea[e]*3,b=eb[e]*3;arr.push(pos[a],pos[a+1],pos[a+2],pos[b],pos[b+1],pos[b+2]);};
@@ -1851,18 +1867,18 @@ $('mw-show').addEventListener('change',()=>{if(badLines)badLines.visible=$('mw-s
 function renderUStats(){
   const el=$('ustats');if(!S.topo){el.textContent='—';return;}
   const bb=S.bb||bakedGeom();S.bb=null;
-  const rows=[['Файл',escXml(S.name||'')],['Треугольников',S.topo.F.toLocaleString()],['Вершин',S.topo.V.toLocaleString()],
-    ['Размер, мм',`${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)}`],
-    ['Сетка',!S.mesh||S.mesh.ok?'watertight ✓':`<b style="color:#ff8a8a">не watertight: дыр ${S.mesh.open}, non-manifold ${S.mesh.nm}, перевёрнутых ${S.mesh.ori}</b>`]];
+  const rows=[['File',escXml(S.name||'')],['Triangles',S.topo.F.toLocaleString('en-US')],['Vertices',S.topo.V.toLocaleString('en-US')],
+    ['Size, mm',`${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)}`],
+    ['Mesh',!S.mesh||S.mesh.ok?'watertight ✓':`<b style="color:#ff8a8a">not watertight: ${S.mesh.open} open, ${S.mesh.nm} non-manifold, ${S.mesh.ori} flipped</b>`]];
   if(S.labels){
     const cnt=labelCounts(),tot=S.topo.F;
     const cs=cnt.map((n,i)=>n?`<span class="c"><i style="background:${PALETTE[i]}"></i>${i+1}: ${(n/tot*100).toFixed(1)}%</span>`:'').filter(Boolean).join('');
-    rows.push(['Цвета',`<span style="display:flex;flex-wrap:wrap;gap:4px 10px">${cs}</span>`]);
-    const unl=S.labels.reduce((a,l)=>a+(l===255),0);if(unl)rows.push(['Без цвета',`${(unl/tot*100).toFixed(1)}%`]);
+    rows.push(['Colors',`<span style="display:flex;flex-wrap:wrap;gap:4px 10px">${cs}</span>`]);
+    const unl=S.labels.reduce((a,l)=>a+(l===255),0);if(unl)rows.push(['Unpainted',`${(unl/tot*100).toFixed(1)}%`]);
   }
-  rows.push(['Семян',String(S.seeds.length)]);
-  if(S.lockedN)rows.push(['Заморожено',`${(S.lockedN/S.topo.F*100).toFixed(1)}%`]);
-  if(S.wallCount)rows.push(['Линий разреза',`${S.wallCount.toLocaleString()} рёбер`]);
+  rows.push(['Seeds',String(S.seeds.length)]);
+  if(S.lockedN)rows.push(['Frozen',`${(S.lockedN/S.topo.F*100).toFixed(1)}%`]);
+  if(S.wallCount)rows.push(['Cut lines',`${S.wallCount.toLocaleString('en-US')} edges`]);
   el.innerHTML=rows.map(([k,v])=>`<span>${k}</span><div>${v}</div>`).join('');
 }
 function updateSwatchFreeze(){
@@ -1879,7 +1895,7 @@ function scheduleModPreview(){clearTimeout(modTimer);modTimer=setTimeout(updateM
 async function updateModPreview(){
   if(!S.topo||!S.labels||!$('md-show').checked){clearModPreview();modKey='';return;}
   const cnt=labelCounts(),ls=cnt.map((n,i)=>n&&S.modif[i]?i:-1).filter(i=>i>=0);
-  const key=[S.serialSeg,ls.join(','),$('md-push').value,$('md-depth').value,$('md-max').value].join('|');
+  const key=[S.serialSeg,ls.join(','),$('md-push').value,$('md-depth').value,$('md-max').value,ls.map(l=>PALETTE[l]).join()].join('|');
   if(key===modKey)return;modKey=key;
   clearModPreview();if(!ls.length)return;
   const {pos,idx,V}=S.topo,sc=S.info.scale,P=new Float64Array(V*3);for(let i=0;i<3*V;i++)P[i]=pos[i]*sc;
@@ -1893,7 +1909,7 @@ async function updateModPreview(){
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide,roughness:0.6}));
     const w=new THREE.LineSegments(new THREE.WireframeGeometry(g),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:0.35,depthWrite:false}));
     m.renderOrder=2;w.renderOrder=3;modGroup.add(m);modGroup.add(w);
-    toast(`Модификатор цвета ${l+1}: ${(r.idx.length/3).toLocaleString()} граней`);
+    toast(`Modifier for color ${l+1}: ${(r.idx.length/3).toLocaleString('en-US')} faces`);
   }
 }
 $('md-show').addEventListener('change',()=>{modKey='';updateModPreview();});
@@ -1901,19 +1917,21 @@ for(const id of ['md-push','md-depth','md-max'])$(id).addEventListener('input',s
 
 /* ================= freeze colors ================= */
 function updateFreezeNote(){
-  const n=S.lockedN||0;$('fc-note').textContent=n?`Заморожено граней: ${n.toLocaleString()} (${(n/S.topo.F*100).toFixed(1)}%). Семена и «Сила границ» их не меняют; новые семена на них игнорируются.`:'';
+  const n=S.lockedN||0;$('fc-note').textContent=n?`Frozen: ${n.toLocaleString('en-US')} faces (${(n/S.topo.F*100).toFixed(1)}%). Seeds and Edge strength do not change them.`:'';
 }
-function pushLock(){S.lockHist.push({locked:S.locked.slice(),n:S.lockedN,seeds:S.seeds.slice(),seedCount:null});}
+function pushLock(){
+  if(S.lockHist.length>=20)S.lockHist.shift();
+  S.lockHist.push({locked:S.locked.slice(),n:S.lockedN,seeds:S.seeds.slice(),seedCount:null});}
 function countLocked(){let n=0;for(let f=0;f<S.topo.F;f++)if(S.locked[f]!==255)n++;S.lockedN=n;}
 function freezeColor(label){
-  if(!S.labels){toast('Сначала раскрась модель семенами');return;}
+  if(!S.labels){toast('Paint the model with seeds first');return;}
   pushLock();
   for(let f=0;f<S.topo.F;f++){const l=S.labels[f];if(l!==255&&(label<0||l===label))S.locked[f]=l;}
   countLocked();S.lockHist[S.lockHist.length-1].seedCount=S.seeds.length;
-  toast(label<0?'Заморожено всё (Z отменит)':'Заморожен цвет '+(label+1)+' (Z отменит)');
+  toast(label<0?'Everything frozen (Z to undo)':'Color '+(label+1)+' frozen (Z to undo)');
   rebuildSeedMarkers();runSeg();refreshVisual();
 }
-// one seed in the middle of every part of the given faces that has no seed yet, so unfrozen parts keep their colour
+// one seed in the middle of every part of the given faces that has no seed yet, so unfrozen parts keep their color
 function autoSeedFaces(isTarget){
   const {F,nbr,nbrE}=S.topo,comp=new Int32Array(F).fill(-1),has=new Set(S.seeds.map(s=>s.face));
   let added=0;
@@ -1933,32 +1951,30 @@ function autoSeedFaces(isTarget){
   return added;
 }
 function unfreeze(label){
-  if(!S.lockedN){toast('Нечего размораживать');return;}
+  if(!S.lockedN){toast('Nothing is frozen');return;}
   const tgt=label<0?(f=>S.locked[f]!==255):(f=>S.locked[f]===label);
   let any=false;for(let f=0;f<S.topo.F;f++)if(tgt(f)){any=true;break;}
-  if(!any){toast('Цвет '+(label+1)+' не заморожен');return;}
+  if(!any){toast('Color '+(label+1)+' is not frozen');return;}
   pushLock();
   const added=autoSeedFaces(tgt);
   for(let f=0;f<S.topo.F;f++)if(tgt(f))S.locked[f]=255;
   countLocked();S.lockHist[S.lockHist.length-1].seedCount=S.seeds.length;
-  toast((label<0?'Разморожено всё':'Разморожен цвет '+(label+1))+(added?`. Поставлено семян: ${added}`:'')+'. Z отменит',3500);
+  toast((label<0?'Everything unfrozen':'Color '+(label+1)+' unfrozen')+(added?`. Seeds added: ${added}`:'')+'. Z to undo',3500);
   rebuildSeedMarkers();runSeg();refreshVisual();
 }
-function unfreezeAll(){unfreeze(-1);}
 // Z: undo the last freeze/unfreeze if no seeds were placed after it
 function undoLock(){
   const h=S.lockHist&&S.lockHist[S.lockHist.length-1];
   if(!h||h.seedCount!==S.seeds.length)return false;
   S.lockHist.pop();S.locked=h.locked;S.lockedN=h.n;S.seeds=h.seeds;
-  toast('Заморозка отменена');rebuildSeedMarkers();runSeg();refreshVisual();return true;
+  toast('Freeze change undone');rebuildSeedMarkers();runSeg();refreshVisual();return true;
 }
 $('fc-col').onclick=()=>freezeColor(S.active);$('fc-all').onclick=()=>freezeColor(-1);$('fc-off').onclick=()=>unfreeze(S.active);$('fc-offall').onclick=()=>unfreeze(-1);
-function isFrozenHit(h){if(S.locked&&S.locked[h.face]!==255){toast('Эта часть заморожена (U разморозить)');return true;}return false;}
+function isFrozenHit(h){if(S.locked&&S.locked[h.face]!==255){toast('This part is frozen (U unfreezes its color)');return true;}return false;}
 
 /* ================= rotation + bed plane ================= */
 const D2R=Math.PI/180;
 let grid=null;
-function rotMatrix(){const e=new THREE.Euler(S.rot.x*D2R,S.rot.y*D2R,S.rot.z*D2R,'ZYX');return new THREE.Matrix4().makeRotationFromEuler(e);}
 function applyRotation(){
   mg.rotation.set(S.rot.x*D2R,S.rot.y*D2R,S.rot.z*D2R,'ZYX');mg.updateMatrixWorld(true);
   if(!S.topo)return;
@@ -1972,7 +1988,8 @@ function applyRotation(){
   grid=new THREE.GridHelper(half*2,n,0x6b7488,0x3a4150);grid.rotation.x=Math.PI/2;grid.position.z=mn-1e-4;
   grid.material.transparent=true;grid.material.opacity=0.8;scene.add(grid);
   updateShaderUniforms();
-  if(S.labels&&typeof renderExportPanel==='function')renderExportPanel();
+  if(S.labels)renderExportPanel();
+  renderUStats();
 }
 function syncRotUI(){for(const a of 'xyz'){$('rot-'+a).value=S.rot[a];$('rot-'+a+'n').value=S.rot[a];}}
 for(const a of 'xyz'){
@@ -1987,9 +2004,9 @@ for(const a of 'xyz'){
     else set(S.rot[a]+d);
   },{passive:false});
 }
-$('rot-reset').onclick=()=>{S.rot={x:0,y:0,z:0};syncRotUI();applyRotation();toast('Поворот сброшен');};
+$('rot-reset').onclick=()=>{S.rot={x:0,y:0,z:0};syncRotUI();applyRotation();toast('Rotation reset');};
 
-/* ================= analysis shaders (zebra / layers / overhang) ================= */
+/* ================= analysis shaders (layers / overhang) ================= */
 const shaderMat=new THREE.ShaderMaterial({
   uniforms:{uMode:{value:0},uGround:{value:0},uScale:{value:1},uStep:{value:1},uOver:{value:0.7}},
   vertexShader:`varying vec3 vW;varying vec3 vN;
@@ -2001,9 +2018,7 @@ const shaderMat=new THREE.ShaderMaterial({
       vec3 n=normalize(vN);
       float lit=0.35+0.65*max(dot(fn,V),0.);
       vec3 c;
-      if(uMode==0){            // zebra on the smooth normal
-        vec3 r=reflect(-V,n);float s=step(0.5,fract(r.z*5.+r.x*2.));c=vec3(mix(0.05,0.95,s));
-      }else if(uMode==1){      // layer stripes, height above the bed plane
+      if(uMode==1){      // layer stripes, height above the bed plane
         float h=(vW.z-uGround)*uScale/uStep;float s=step(0.5,fract(h));c=mix(vec3(0.18,0.2,0.26),vec3(0.86,0.88,0.92),s)*lit;
       }else{                   // overhang: facing down steeper than the limit
         // fn is flipped toward the viewer for shading; use the geometric outward normal for the test
@@ -2018,9 +2033,9 @@ const shaderMat=new THREE.ShaderMaterial({
 function updateShaderUniforms(){
   if(!S.info)return;
   const u=shaderMat.uniforms;
-  u.uMode.value=S.mode==='zebra'?0:S.mode==='layers'?1:2;
+  u.uMode.value=S.mode==='layers'?1:2;
   u.uGround.value=S.minZ;u.uScale.value=S.info.scale;
-  u.uStep.value=Math.max(0.1,+$('layer-mm').value||1);
+  u.uStep.value=Math.max(0.04,+$('layer-mm').value||0.2);
   u.uOver.value=Math.sin(Math.max(1,Math.min(89,+$('over-deg').value||45))*D2R);
 }
 
@@ -2054,13 +2069,13 @@ function gizmoPick(mx,my){
 }
 function gizmoLabel(p){
   const [x,y,z]=p.raw;if(p.kind==='axis')return ['−X','+X','−Y','+Y','−Z','+Z'][x?(x>0?1:0):y?(y>0?3:2):(z>0?5:4)];
-  const s=[];if(z)s.push(z>0?'сверху':'снизу');if(y)s.push(y>0?'сзади':'спереди');if(x)s.push(x>0?'справа':'слева');return s.join(', ');
+  const s=[];if(z)s.push(z>0?'top':'bottom');if(y)s.push(y>0?'back':'front');if(x)s.push(x>0?'right':'left');return s.join(', ');
 }
 function drawGizmo(){
   gzx.clearRect(0,0,120,120);
   gzx.fillStyle='rgba(30,33,40,.55)';gzx.beginPath();gzx.arc(60,60,58,0,7);gzx.fill();
   const P=gizmoProject();
-  // axis sticks: -A to +A through the centre
+  // axis sticks: -A to +A through the center
   const ax={};for(const o of P)if(o.p.kind==='axis'){const i=o.p.raw.findIndex(v=>v!==0);(ax[i]=ax[i]||{})[o.p.raw[i]>0?'p':'n']=o;}
   for(const i of [0,1,2]){const a=ax[i];if(!a||!a.p||!a.n)continue;
     gzx.strokeStyle=AXC[i];gzx.globalAlpha=0.35;gzx.lineWidth=2;gzx.beginPath();gzx.moveTo(a.n.x,a.n.y);gzx.lineTo(60,60);gzx.stroke();
@@ -2083,7 +2098,7 @@ function drawGizmo(){
 }
 gizmoReady=true;
 const gzXY=e=>{const r=gzc.getBoundingClientRect();return [(e.clientX-r.left)*120/r.width,(e.clientY-r.top)*120/r.height];};
-gzc.addEventListener('mousemove',e=>{const h=gizmoPick(...gzXY(e));gzHover=h;gzc.style.cursor=h?'pointer':'default';gzc.dataset.tip=h?'Вид: '+gizmoLabel(h.p):'Клик по точке: вид с этой стороны';});
+gzc.addEventListener('mousemove',e=>{const h=gizmoPick(...gzXY(e));gzHover=h;gzc.style.cursor=h?'pointer':'default';gzc.dataset.tip=h?'View: '+gizmoLabel(h.p):'Click a dot to look from that side';});
 gzc.addEventListener('mouseleave',()=>{gzHover=null;});
 gzc.addEventListener('click',e=>{
   const best=gizmoPick(...gzXY(e));if(!best)return;
@@ -2110,7 +2125,7 @@ $('wf').addEventListener('change',rebuildWire);
 $('wf-color').addEventListener('input',updateWireStyle);$('wf-op').addEventListener('input',updateWireStyle);
 
 /* ================= export ================= */
-const PAINT_CODES=['4','8','0C','1C','2C','3C'];   // 1-4 as in the skill fixture; 5-6 extrapolated, UNVERIFIED
+const PAINT_CODES=['4','8','0C','1C','2C','3C'];   // same table as CONST_FILAMENTS in Bambu Studio's Model.cpp (which goes on to 32)
 S.codes={};
 function labelCounts(){
   const c=new Array(PALETTE.length).fill(0);
@@ -2119,7 +2134,7 @@ function labelCounts(){
 }
 function renderExportPanel(){
   const el=$('exrows');
-  if(!S.labels){if(S.exKey!=='none'){el.className='hint';el.textContent='Сначала раскрась модель (семена).';S.exKey='none';}$('ex-note').textContent='';return;}
+  if(!S.labels){if(S.exKey!=='none'){el.className='hint';el.textContent='Paint the model first (Seeds).';S.exKey='none';}$('ex-note').textContent='';return;}
   const cnt=labelCounts(),tot=S.topo.F;
   const used=cnt.map((n,i)=>n?i:-1).filter(i=>i>=0);
   const key=used.join(',')+'|'+(S.filColors?S.filColors.join(','):'');
@@ -2129,24 +2144,23 @@ function renderExportPanel(){
       if(S.codes[l]===undefined)S.codes[l]=PAINT_CODES[l];
       const row=document.createElement('div');row.className='exrow';
       const fc=S.filColors&&S.filColors[l]?` &nbsp;<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${S.filColors[l]};vertical-align:middle"></span> ${S.filColors[l]}`:'';
-      row.innerHTML=`<i style="background:${PALETTE[l]}"></i><span class="pc">цвет ${l+1}</span><input type="text" data-l="${l}" value="${S.codes[l]}" title="Значение paint_color в 3MF"><small>слот ${l+1} проекта${fc}<br><label title="Добавить в 3MF упрощённый модификатор-объём вокруг этой области"><input type="checkbox" data-m="${l}"${S.modif[l]?' checked':''}> модификатор</label></small>`;
+      row.innerHTML=`<i style="background:${PALETTE[l]}"></i><span class="pc">color ${l+1}</span><input type="text" data-l="${l}" value="${escXml(S.codes[l])}" title="paint_color value written to the 3MF"><small>filament slot ${l+1}${fc}<br><label title="Add a simplified modifier volume around this area to the 3MF"><input type="checkbox" data-m="${l}"${S.modif[l]?' checked':''}> modifier</label></small>`;
       el.appendChild(row);
     }
     el.querySelectorAll('input[type=text]').forEach(inp=>inp.addEventListener('input',()=>{S.codes[+inp.dataset.l]=inp.value.trim();}));
     el.querySelectorAll('input[data-m]').forEach(cb=>cb.addEventListener('change',()=>{S.modif[+cb.dataset.m]=cb.checked;modKey='';updateModPreview();}));
   }
-  el.querySelectorAll('.pc').forEach((sp,i)=>{const l=used[i];sp.textContent=`цвет ${l+1}: ${(cnt[l]/tot*100).toFixed(1)}%`;});
+  el.querySelectorAll('.pc').forEach((sp,i)=>{const l=used[i];sp.textContent=`color ${l+1}: ${(cnt[l]/tot*100).toFixed(1)}%`;});
   const unl=S.labels.reduce((a,l)=>a+(l===255),0);
   const bb=bakedGeom();S.bb=bb;let warn='';
   const m=S.tplModel,bc=bedCenter();
   if(m&&m.area){const xs=[],ys=[];for(const p of m.area){const q=String(p).split('x').map(Number);xs.push(q[0]);ys.push(q[1]);}
     const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
-    if(bb.dx>bw||bb.dy>bh)warn+=`<br><b style="color:#ffb58a">Модель ${bb.dx.toFixed(1)}×${bb.dy.toFixed(1)} мм не влезает в стол ${bw}×${bh}.</b>`;}
+    if(bb.dx>bw||bb.dy>bh)warn+=`<br><b style="color:#ffb58a">The model (${bb.dx.toFixed(1)}×${bb.dy.toFixed(1)} mm) does not fit the ${bw}×${bh} plate.</b>`;}
   const maxUsed=Math.max(0,...used.map(l=>l+1));
-  if(m&&m.nfil<maxUsed)warn+=`<br><b style="color:#ff8a8a">В шаблоне филаментов ${m.nfil}, а используется цвет ${maxUsed}. Bambu покажет такие цвета как филамент 1. Выбери шаблон, где ${maxUsed}+ филаментов.</b>`;
-  if(m&&m.ph&&bb.dz>m.ph)warn+=`<br><b style="color:#ffb58a">Высота ${bb.dz.toFixed(1)} мм больше лимита ${m.ph} мм.</b>`;
-  $('ex-note').innerHTML=`Размер на столе: ${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)} мм (с учётом поворота).`+warn+'<br>'+(unl?`Без цвета: ${(unl/tot*100).toFixed(1)}% граней (в 3MF без paint_color).<br>`:'')+
-    'Коды paint_color 1–4 (<b>4, 8, 0C, 1C</b>) совпадают с твоим Bambu-файлом; 5–6 экстраполированы и не проверены в Bambu.';
+  if(m&&m.nfil<maxUsed)warn+=`<br><b style="color:#ff8a8a">The template has ${m.nfil} filament(s), but color ${maxUsed} is used. Bambu shows such colors as filament 1. Pick a template with at least ${maxUsed} filaments.</b>`;
+  if(m&&m.ph&&bb.dz>m.ph)warn+=`<br><b style="color:#ffb58a">Height ${bb.dz.toFixed(1)} mm is over the ${m.ph} mm limit.</b>`;
+  $('ex-note').innerHTML=`Size on the plate: ${bb.dx.toFixed(1)} × ${bb.dy.toFixed(1)} × ${bb.dz.toFixed(1)} mm (rotation included).`+warn+(unl?'<br>'+`Unpainted: ${(unl/tot*100).toFixed(1)}% of faces (they print with filament 1).`:'');
 }
 const fx=x=>{const s=x.toFixed(5);return s.indexOf('.')<0?s:s.replace(/0+$/,'').replace(/\.$/,'');};
 const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'00000000-0000-4000-8000-'+String(Math.random()).slice(2,14).padEnd(12,'0'));
@@ -2155,9 +2169,9 @@ function download(name,bytes,type){
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
 }
 const escXml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-function baseName(){return (S.name||'model').replace(/^test: /,'test_').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'model';}
-/* Geometry in printer coordinates: rotation baked in, XY centred on the bbox, lowest point at z=0.
-   The item transform in the 3MF then only carries the translation to the bed centre. */
+function baseName(){return (S.name||'model').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'model';}
+/* Geometry in printer coordinates: rotation baked in, XY centerd on the bbox, lowest point at z=0.
+   The item transform in the 3MF then only carries the translation to the bed center. */
 function bakedGeom(){
   const {pos,V}=S.topo,sc=S.info.scale;
   mg.updateMatrixWorld(true);const m=mg.matrixWorld.elements;
@@ -2198,11 +2212,11 @@ function meshObjXml(id,W,idx,F,codeOf){
 }
 let exporting=false;
 async function export3MF(){
-  if(!S.labels){toast('Сначала раскрась модель');return;}
+  if(!S.labels){toast('Paint the model first');return;}
   if(exporting)return;exporting=true;
   try{
     const fname=exportName('.3mf');
-    const handle=await askSaveHandle(fname,'3MF проект','model/3mf','.3mf');
+    const handle=await askSaveHandle(fname,'3MF project','model/3mf','.3mf');
     if(handle==='abort')return;
     const t=S.topo,F=t.F,nm=escXml(fname.replace(/\.3mf$/i,''));
     const G=bakedGeom(),W=G.W;
@@ -2211,7 +2225,7 @@ async function export3MF(){
     const mods=[];
     const used=labelCounts().map((n,i)=>n&&S.modif[i]?i:-1).filter(i=>i>=0);
     if(used.length){
-      toast('Строю модификаторы…');await nextFrame();
+      toast('Building modifiers…');await nextFrame();
       for(const l of used){
         const keep=f=>S.labels[f]===l;
         const r=makeModifierMesh(W,t.idx,keep,{tol:0.2,maxFaces:+$('md-max').value,push:+$('md-push').value,depth:+$('md-depth').value});
@@ -2256,12 +2270,12 @@ async function export3MF(){
     await nextFrame();
     const zip=zipSync(files,{level:5});
     await saveOut(handle,fname,zip,'model/3mf');
-    toast('3MF: '+(zip.length/1e6).toFixed(1)+' МБ'+(mods.length?`, модификаторов ${mods.length}`:'')+(tm?'':'. БЕЗ шаблона Bambu'));
-  }catch(err){toast('Ошибка экспорта: '+err.message);console.error(err);}
+    toast('3MF: '+(zip.length/1e6).toFixed(1)+' MB'+(mods.length?`, modifiers: ${mods.length}`:'')+(tm?'':'. No Bambu template used'));
+  }catch(err){toast('Export failed: '+err.message);console.error(err);}
   finally{exporting=false;}
 }
 function exportOBJ(){
-  if(!S.labels){toast('Сначала раскрась модель');return;}
+  if(!S.labels){toast('Paint the model first');return;}
   const t=S.topo,W=bakedGeom().W,nm=exportName('.obj').replace(/\.obj$/i,''),out=['# Seamster, groups per color','o '+nm];
   for(let v=0;v<t.V;v++)out.push(`v ${fx(W[3*v])} ${fx(W[3*v+1])} ${fx(W[3*v+2])}`);
   for(let g=0;g<=PALETTE.length;g++){
@@ -2274,13 +2288,12 @@ function exportOBJ(){
   download(nm+'.obj',strToU8(out.join('\n')+'\n'),'text/plain');
 }
 $('ex-3mf').onclick=export3MF;$('ex-obj').onclick=exportOBJ;
-for(const id of ['md-push','md-depth','md-max'])$(id).addEventListener('input',()=>{});
 
 // ---- hotkeys panel
 function toggleKeys(){const s=$('hud-keys'),on=s.style.display==='none';s.style.display=on?'block':'none';$('keys-btn').classList.toggle('on',on);}
 $('keys-btn').onclick=toggleKeys;
 // ---- collapsible viewport panels (click the title)
-document.querySelectorAll('#hud-display>h3,#hud-rot>h3').forEach(h=>{h.style.cursor='pointer';h.dataset.tip='Свернуть / развернуть';h.onclick=()=>{const p=h.parentElement,c=p.classList.toggle('collapsed');[...p.children].forEach(x=>{if(x!==h)x.style.display=c?'none':'';});h.textContent=h.textContent.replace(/^[▸▾] /,'');h.textContent=(c?'▸ ':'▾ ')+h.textContent;};h.textContent='▾ '+h.textContent;});
+document.querySelectorAll('#hud-display>h3,#hud-rot>h3').forEach(h=>{h.style.cursor='pointer';h.dataset.tip='Collapse / expand';h.onclick=()=>{const p=h.parentElement,c=p.classList.toggle('collapsed');[...p.children].forEach(x=>{if(x!==h)x.style.display=c?'none':'';});h.textContent=h.textContent.replace(/^[▸▾] /,'');h.textContent=(c?'▸ ':'▾ ')+h.textContent;};h.textContent='▾ '+h.textContent;});
 // ---- tooltips: one floating box instead of slow native titles
 document.querySelectorAll('[title]').forEach(el=>{if(el.id!=='gizmo'){el.dataset.tip=el.getAttribute('title');el.removeAttribute('title');}});
 {
@@ -2300,7 +2313,7 @@ document.querySelectorAll('[title]').forEach(el=>{if(el.id!=='gizmo'){el.dataset
 $('e-open').onclick=pickAndOpen;$('e-fig').onclick=()=>$('t-fig').click();
 $('pal-fil').addEventListener('change',applyPalette);
 applyPalette();loadSavedTemplate();renderTplBox();updateButtons();
-window.__seedsChanged=seedsChanged;window.__S=S;window.__V3=THREE.Vector3;window.__cam=camera;window.__ctl=controls;window.__loadFig=()=>loadSoup(makeFigurineSoup(),'test: фигурка');
+window.__seedsChanged=seedsChanged;window.__S=S;window.__V3=THREE.Vector3;window.__cam=camera;window.__ctl=controls;window.__loadFig=()=>loadSoup(makeFigurineSoup(),'Sample figurine');
 </script>
 </body>
 </html>

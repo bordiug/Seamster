@@ -39,16 +39,12 @@ function weldSoup(soup){
     }
     remap[i]=found;
   }
-  const minArea2=1e-14*diag*diag;
+  // zero-area slivers with three distinct vertices stay: dropping them would open the mesh
   const idxTmp=new Uint32Array(F0*3),fmap=new Int32Array(F0).fill(-1);
   let F=0;
   for(let f=0;f<F0;f++){
     const a=remap[3*f],b=remap[3*f+1],c=remap[3*f+2];
     if(a===b||b===c||a===c)continue;
-    const ux=upos[b*3]-upos[a*3],uy=upos[b*3+1]-upos[a*3+1],uz=upos[b*3+2]-upos[a*3+2];
-    const vx=upos[c*3]-upos[a*3],vy=upos[c*3+1]-upos[a*3+1],vz=upos[c*3+2]-upos[a*3+2];
-    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-    if(Math.hypot(nx,ny,nz)<=minArea2)continue;
     idxTmp[3*F]=a;idxTmp[3*F+1]=b;idxTmp[3*F+2]=c;fmap[f]=F;F++;
   }
   const idx=idxTmp.slice(0,F*3);
@@ -78,7 +74,7 @@ function weldSoup(soup){
 /* ---------- topology ---------- */
 function buildTopology(pos,idx){
   const V=pos.length/3,F=idx.length/3;
-  const fn=new Float32Array(F*3),fa=new Float32Array(F),fc=new Float32Array(F*3);
+  const fn=new Float32Array(F*3),fa=new Float32Array(F),fc=new Float32Array(F*3),flat=new Uint8Array(F);
   const vnA=new Float64Array(V*3);
   for(let f=0;f<F;f++){
     const ia=idx[3*f],ib=idx[3*f+1],ic=idx[3*f+2];
@@ -88,6 +84,8 @@ function buildTopology(pos,idx){
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     const l=Math.hypot(nx,ny,nz)||1e-30;
     fa[f]=l*0.5;
+    // sliver thinner than 1e-6 of the model: its normal is only rounding noise, the metrics must ignore it
+    if(l<1e-6*Math.max(Math.hypot(ux,uy,uz),Math.hypot(vx,vy,vz),Math.hypot(ux-vx,uy-vy,uz-vz)))flat[f]=1;
     fn[3*f]=nx/l;fn[3*f+1]=ny/l;fn[3*f+2]=nz/l;
     fc[3*f]=(pos[a]+pos[b]+pos[c])/3;fc[3*f+1]=(pos[a+1]+pos[b+1]+pos[c+1])/3;fc[3*f+2]=(pos[a+2]+pos[b+2]+pos[c+2])/3;
     for(const v of [ia,ib,ic]){vnA[3*v]+=nx;vnA[3*v+1]+=ny;vnA[3*v+2]+=nz;}
@@ -149,7 +147,7 @@ function buildTopology(pos,idx){
   const fill=vstart.slice(0,V);
   const vlist=new Int32Array(vstart[V]),vedge=new Int32Array(vstart[V]);
   for(let e=0;e<E;e++){let p=fill[eaE[e]]++;vlist[p]=ebE[e];vedge[p]=e;p=fill[ebE[e]]++;vlist[p]=eaE[e];vedge[p]=e;}
-  return {V,F,E,pos,idx,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge,badNM:[...new Set(badNM)],badOri};
+  return {V,F,E,pos,idx,flat,fn,fa,fc,vn,ea:eaE,eb:ebE,ef0:ef0E,ef1:ef1E,elen,faceEdge,nbr,nbrE,vstart,vlist,vedge,badNM:[...new Set(badNM)],badOri};
 }
 
 /* ---------- helpers ---------- */
@@ -183,11 +181,11 @@ function edgesFromVertexField(topo,vN){
 
 /* ---------- metric 1: concave dihedral edges ---------- */
 function metricDihedral(topo,capDeg){
-  const {V,F,E,fn,fc,ef0,ef1,ea,eb}=topo;
+  const {V,F,E,fn,flat,fc,ef0,ef1,ea,eb}=topo;
   const cap=capDeg*Math.PI/180;
   const eN=new Float32Array(E),fN=new Float32Array(F),vN=new Float32Array(V);
   for(let e=0;e<E;e++){
-    const f=ef0[e],g=ef1[e];if(g<0)continue;
+    const f=ef0[e],g=ef1[e];if(g<0||flat[f]||flat[g])continue;
     let d=fn[3*f]*fn[3*g]+fn[3*f+1]*fn[3*g+1]+fn[3*f+2]*fn[3*g+2];
     if(d>1)d=1;else if(d<-1)d=-1;
     const ang=Math.acos(d);
@@ -379,8 +377,8 @@ function segmentFaces(topo,eN,seedFaces,seedLabels,lambda,gamma,wall,locked){
   if(locked)for(let f=0;f<F;f++)if(locked[f]!==255)lab[f]=locked[f];
   return lab;
 }
-/* Majority filter on face labels: removes single-triangle spikes and "hooks" along colour boundaries.
-   A face takes the label shared by >=2 of its 3 neighbours. Never crosses cut walls, never touches frozen faces. */
+/* Majority filter on face labels: removes single-triangle spikes and "hooks" along color boundaries.
+   A face takes the label shared by >=2 of its 3 neighbors. Never crosses cut walls, never touches frozen faces. */
 function smoothLabels(topo,labels,wall,locked,iters){
   const {F,nbr,nbrE}=topo;
   let cur=labels;
@@ -493,7 +491,7 @@ function vertexMaxCavity(topo,eN){
   for(let e=0;e<E;e++){const x=eN[e];if(x>m[ea[e]])m[ea[e]]=x;if(x>m[eb[e]])m[eb[e]]=x;}
   return m;
 }
-// from vertex `start` walk neighbours within `radius` (euclid, around point p) and return the one with the highest cavity
+// from vertex `start` walk neighbors within `radius` (euclid, around point p) and return the one with the highest cavity
 function snapToCavity(topo,vMax,px,py,pz,start,radius){
   if(!(radius>0))return start;
   const {pos,vstart,vlist}=topo;
@@ -512,9 +510,9 @@ function snapToCavity(topo,vMax,px,py,pz,start,radius){
   return best;
 }
 function unsignedDihedral(topo,capDeg){
-  const {E,fn,ef0,ef1}=topo;const cap=capDeg*Math.PI/180,eU=new Float32Array(E);
+  const {E,fn,flat,ef0,ef1}=topo;const cap=capDeg*Math.PI/180,eU=new Float32Array(E);
   for(let e=0;e<E;e++){
-    const f=ef0[e],g=ef1[e];if(g<0)continue;
+    const f=ef0[e],g=ef1[e];if(g<0||flat[f]||flat[g])continue;
     let d=fn[3*f]*fn[3*g]+fn[3*f+1]*fn[3*g+1]+fn[3*f+2]*fn[3*g+2];
     if(d>1)d=1;else if(d<-1)d=-1;
     const a=Math.acos(d);if(a>1e-4)eU[e]=Math.min(1,a/cap);

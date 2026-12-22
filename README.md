@@ -1,187 +1,174 @@
 # Seamster
 
-Seamster раскрашивает 3D-модель на цветовые области для многоцветной печати (Bambu Studio, AMS). Границы между цветами он ищет по впадинам модели: складкам, швам, щелям между деталями. Программа работает в браузере, это один HTML-файл. Модель никуда не отправляется, всё считается на твоём компьютере.
+Seamster paints a 3D model into color areas for multicolor printing (Bambu Studio, AMS). It finds the borders between colors along the model's cavities: creases, seams and gaps between parts. It is a single HTML file that runs in the browser. Your model is never uploaded: everything is computed on your computer.
 
-**Онлайн:** https://bordiug.github.io/Seamster/ (если GitHub Pages включён). Можно и скачать `index.html` и открыть его в Chrome.
+**Online:** https://bordiug.github.io/Seamster/ (if GitHub Pages is enabled for this repository). You can also download `index.html` and open it in Chrome. An internet connection is needed either way, because the Three.js and fflate libraries load from a CDN.
 
-Статус: прототип. Что проверено и что нет, написано в конце.
-
----
-
-## Быстрый старт
-
-1. **Открыть…** → выбери STL, OBJ или 3MF. Файл можно и перетащить на окно.
-2. Выбери цвет кнопками **1–6** и кликни по модели. Это **семя**: цвет растёт от него и останавливается во впадинах.
-3. Поставь семя другого цвета на другую часть. Модель разделится по впадине между ними.
-4. **Шаблон Bambu…** → выбери любой `.3mf`, сохранённый в Bambu Studio. Это нужно сделать один раз, браузер его запомнит.
-5. **Скачать 3MF** → открой файл в Bambu Studio. Цвет 1 печатается филаментом из слота 1, цвет 2 из слота 2, и так далее.
+Status: prototype. The end of this page lists what has and has not been tested.
 
 ---
 
-## Интерфейс
+## Quick start
 
-### Левая панель
+1. **Open…** and pick an STL, OBJ or 3MF file, or drop the file onto the window.
+2. Pick a color with keys **1–6** and click the model. This places a **seed**: the color grows from it and stops at cavities.
+3. Place a seed of another color on another part. The model splits along the cavity between them.
+4. **Bambu template…** and pick any `.3mf` saved by Bambu Studio that has at least as many filaments as you use colors. You do this once, the browser remembers it.
+5. **Export 3MF** and open the file in Bambu Studio. Color 1 prints with the filament in slot 1, color 2 with slot 2, and so on.
 
-Разделы сворачиваются кликом по заголовку. Наведи курсор на кнопку или слайдер, и появится подсказка. Кнопка ↺ у слайдера (или двойной клик по полосе) возвращает значение по умолчанию.
+---
 
-| Раздел | Что там |
+## Interface
+
+### Left panel
+
+Click a section title to collapse it. Hover over a button or slider to see what it does. The ↺ button next to a slider, or a double-click on the slider, restores its default value.
+
+| Section | What it does |
 |---|---|
-| **Модель** | Открыть файл (STL, OBJ, 3MF или сессию `.seamster`). **Сохранить сессию**: вся работа в одном файле.  **Перезагрузить**: сбросить всю разметку и прочитать модель заново (в Chrome с диска, если файл открыт кнопкой «Открыть»). Тестовые модели. |
-| **Цвета** | Кнопки 1–6 выбирают активный цвет. **Изменить**: цвет активной кнопки (запоминается в браузере). Двойной клик по кнопке делает то же. **Сбросить**: стандартные цвета. Это только цвет на экране. Филамент выбирается в Bambu по номеру слота. |
-| **Разметка** | Инструменты «Семена» и «Разрез», заморозка, сила границ (ниже подробно). |
-| **Поиск впадин** | Как программа находит впадины. Обычно трогать не нужно. |
-| **Экспорт** | Цвета модели и доля граней каждого, галка «модификатор», имя файла, шаблон Bambu, кнопки скачивания. |
+| **Model** | Open a model (STL, OBJ, 3MF) or a `.seamster` session. **Reload** discards all work and reads the model again (from disk in Chrome, if it was opened with the Open button). **Save session** stores all work in one file. |
+| **Colors** | Buttons 1–6 pick the active color. **Edit**, or a double-click on a button, changes it (remembered in the browser). **Reset** restores the defaults. These are screen colors only: the real filament is set in Bambu Studio by slot number. |
+| **Painting** | The Seeds and Cut tools, edge strength, smoothing and freezing. |
+| **Cavity detection** | How cavities are found. You rarely need to change it. |
+| **Export** | Share of each color, modifiers, file name, Bambu template, export buttons. |
 
-### Панели во вьюпорте
+### Viewport
 
-- **Показ** (слева сверху):
-  - **Сегменты**: раскраска.
-  - **Heatmap**: где программа видит впадины.
-  - **Серый**: модель без цветов.
-  - **Слои**: полосы по высоте от стола с заданным шагом (по умолчанию 0,2 мм).
-  - **Нависания**: красным показаны места круче заданного угла.
-  - **Сетка**: каркас треугольников.
-  - **Семена (V)**: скрыть точки семян, чтобы посмотреть на раскраску.
-  - **Границы цветов**: тонкая чёрная линия по границе.
-- **Поворот модели** (справа сверху):
-  - Повороты по X/Y/Z в градусах. Полоса мягко прилипает к каждым 15°. Колесо мыши над полосой: ±1°, с Shift: к следующим 15°.
-  - Сетка под моделью показывает плоскость стола.
-  - Поворот записывается в экспорт, поэтому модель приходит в Bambu уже повёрнутой.
-  - **Сбросить поворот** возвращает 0/0/0.
-- **Гизмо** (справа снизу): клик по точке ставит вид с этой стороны. Точки между осями дают виды под 45°.
-- **⌨ Клавиши** (слева снизу): список горячих клавиш.
-- **Модель (I)**: треугольники, вершины, размер, доли цветов. Технические данные свёрнуты в «Отладка».
+- **View** (top left)
+  - **Colors**: the painted model.
+  - **Heatmap**: where the program sees cavities.
+  - **Plain**: the model without colors.
+  - **Layers**: stripes by height above the build plate (0.2 mm by default).
+  - **Overhangs**: surfaces steeper than the set angle, in red.
+  - **Wireframe**, **seeds** and **color borders** can be switched on and off.
+- **Model rotation** (top right): degrees around X, Y and Z. The grid shows the build plate. Sliders snap softly to every 15°. The mouse wheel over a slider turns by 1°, or to the next 15° with Shift. The rotation is written into the export.
+- **View gizmo** (bottom right): click a dot to look from that side. The dots between the axes give 45° views.
+- **Shortcuts** (bottom left): list of keyboard shortcuts.
+- **Model info**: press **I** for triangle count, size, mesh check and color shares.
 
-### Управление камерой
+### Camera
 
-- Левая кнопка: вращать.
-- Правая кнопка: двигать.
-- Колесо: масштаб.
-- **R**: сбросить камеру.
+Left button orbits, right button pans, wheel zooms, **R** resets the view.
 
 ---
 
-## Как раскрашивать
+## Painting
 
-### Семена (S)
+### Seeds (S)
 
-- **Клик** ставит семя активного цвета.
-- **Shift+клик** удаляет ближайшее семя.
-- **Кисть (B)**: зажми левую кнопку и веди по модели, получится линия семян. Вращать камеру в этом режиме можно правой кнопкой или левой с зажатым **пробелом**.
-- **Z / Cmd+Z** отменяет последнее семя или весь мазок. «Очистить» тоже отменяется через Z.
+- **Click** places a seed of the active color.
+- **Shift+click** removes the nearest seed.
+- **Brush (B)**: hold the left button and drag to place a line of seeds. To orbit in this mode, use the right button, or hold **Space** with the left button.
+- **Z** or Cmd/Ctrl+Z undoes the last seed or the whole stroke. It also brings seeds back after **Clear**.
 
-Совет: ставь семя в середину области, а не у края. Если цвет перетекает через разрыв во впадине, проведи вдоль границы кистью другого цвета или используй разрез.
+Tip: place seeds in the middle of an area, not at its edge. If a color leaks through a gap in a cavity, brush along the border with the other color, or use a cut.
 
-**Сглаживание** убирает зубцы и «крючки» из одного-двух треугольников на границе цветов (0 = выключено). На очень тонких деталях может их съесть.
+**Edge strength** sets how firmly colors stop at cavities. Set it once per model. Changing it later can shift finished parts, so freeze them first.
 
-**Сила границ** задаёт, насколько сильно цвет упирается во впадины. Подбери её один раз под модель. Если менять её позже, могут поплыть уже готовые части: защити их заморозкой.
+**Smoothing** removes spikes and hooks of one or two triangles on color borders (0 = off). It can swallow very thin details.
 
-### Разрез по впадине (L)
+### Cut (L)
 
-Используй разрез там, где впадина слабая или её нет вообще.
+Use a cut where the cavity is weak or missing.
 
-1. Кликай точки вдоль нужной линии. Путь между точками сам прилипает к впадине.
-2. Замкни кольцо: кликни у первой точки (появится зелёная подсказка) или нажми **Enter**. **Esc** заканчивает незамкнутую линию.
-3. Жёлтая линия работает как стена. Переключись на семена (S) и ткни в каждую часть.
+1. Click points along the line you want. The path between them snaps to the cavity.
+2. Close the loop: click the first point (it turns green) or press **Enter**. **Esc** finishes an open line. When you go around a thin part such as a tail, place at least 3–4 points around it.
+3. The yellow line works as a wall. Switch to Seeds (S) and click each part.
 
-Настройки разреза:
-- **Прилипание** задаёт, насколько путь тянется к впадинам. Меняется прямо во время рисования через **Shift+колесо** или **[ ]**.
-- **Выпрямление** нужно для разреза по ровной поверхности: поставь прилипание 0 и выпрямление 1–3.
-- **Захват точки** (в пикселях экрана): клик смещается на ближайшую глубокую впадину в этом радиусе. Приблизь камеру к мелкой детали, и захват станет точнее. 0 = точно туда, куда кликнул.
-- **Shift+клик** стирает кусок линии в радиусе «Ластика» (в пикселях экрана). **Alt+Shift+клик** стирает весь участок. После стирания дорисуй разрезом: концы прилипают к готовой линии. **Z** отменяет стирание.
+Settings:
 
-### Защитить готовое
+- **Path pull**: how strongly the path is drawn into cavities. Change it while drawing with **Shift+wheel** or **[ ]**.
+- **Straightness**: for cuts across flat surfaces. Use Path pull 0 and Straightness 1–3.
+- **Point snap**: a click moves to the deepest cavity within this many screen pixels. 0 = exactly where you clicked.
+- **Eraser**: **Shift+click** erases the piece of line within this radius, **Alt+Shift+click** erases the whole section. **Z** undoes it. Redraw the gap with the Cut tool: ends snap to finished lines.
 
-На кнопке замороженного цвета появляется ❄.
+### Protecting finished parts
 
-- **❄ Цвет (C)** замораживает грани активного цвета. Семена, сила границ и кисть их больше не меняют.
-- **❄ Всё** замораживает всё, что уже раскрашено.
-- **☀ Цвет (U)** размораживает активный цвет, **☀ Всё (Shift+U)** размораживает всё. Если на размороженной части нет семени, программа ставит его в середину части, чтобы цвет не пропал. Заморозку и разморозку отменяет **Z**, если после неё не ставились семена.
-- **Швы → линии (F)** превращают границы цветов в жёлтые линии разреза. Их можно потом стереть или достроить.
+A frozen color shows ❄ on its button.
 
----
-
-## Открыть раскрашенный 3MF
-
-Если открыть 3MF, раскрашенный в Seamster или в Bambu Studio, раскраска загружается сразу замороженной.
-- Читаются только целые треугольники (коды `4`, `8`, `0C`, `1C`, `2C`, `3C` = цвета 1–6).
-- Треугольники, поделённые кистью в слайсере, пропускаются: после загрузки будет сообщение, сколько их. Их нужно докрасить семенами.
-- Треугольники без кода получают цвет 1, так же их печатает Bambu.
-- Модификаторы и negative-части из файла не загружаются. Галки «модификатор» нужно поставить заново.
-
-## Сессия
-
-**💾 Сохранить сессию** записывает файл `.seamster`: модель, семена, линии разреза, заморозку, поворот, цвета кнопок, коды, галки модификаторов, шаблон Bambu и настройки слайдеров. Открывается обычной кнопкой «Открыть…».
-
-## Проверка сетки
-
-После загрузки программа проверяет, что модель watertight: нет дыр (открытых рёбер), рёбер с тремя и больше гранями (non-manifold) и перевёрнутых граней. Если что-то найдено, появляется красное предупреждение, а проблемные рёбра подсвечиваются красным. Почини модель в Bambu Studio, сохрани и открой заново, а потом раскрашивай.
-
-## Экспорт в Bambu Studio
-
-1. **Шаблон Bambu.** В шаблоне должно быть не меньше филаментов, чем цветов в модели: иначе Bambu покажет лишние цвета как филамент 1 (программа об этом предупредит). Сделай один раз пустой проект в Bambu Studio с 6 филаментами и выбери его. Без шаблона Bambu пишет «3mf generated by an old version, loading geometry data only» и может потерять цвета. Выбери любой проект, сохранённый в Bambu Studio. Из него берутся настройки принтера и номер версии. Если ты открыл в Seamster 3MF-проект из Bambu, шаблон берётся из него автоматически.
-2. **Размещение.** Модель ставится в центр стола (центр берётся из шаблона, без шаблона 128×128 мм), низ на z=0, поворот записывается в геометрию. Если модель не влезает в стол или по высоте, в разделе «Экспорт» появится предупреждение.
-3. **Цвета.**
-   - Цвет N идёт в слот филамента N проекта.
-   - Код `paint_color` у каждого цвета можно поменять вручную (поле справа).
-   - Коды 1–4 совпадают с файлом, сохранённым в Bambu Studio. Коды 5–6 не проверены.
-4. **Модификатор.**
-   - Поставь галку у цвета, и в 3MF добавится упрощённый замкнутый объём вокруг этой области (`modifier_part`).
-   - В Bambu на него можно назначить свои настройки: стенки, fuzzy skin и т. п.
-   - Объём модификатора виден в окне полупрозрачным (галка «показывать модификаторы»).
-   - Параметры: «Наружу» (насколько объём выступает над поверхностью), «Внутрь» (глубина), «Граней макс.» (насколько объём упрощён).
-5. **Имя файла.** В Chrome появится диалог сохранения, в других браузерах файл просто скачается.
-
-**OBJ** выгружает модель с группой граней на каждый цвет. Это нужно для других программ.
+- **❄ Color (C)** freezes the active color: seeds, the brush and Edge strength no longer change it. **❄ All** freezes everything painted.
+- **☀ Color (U)** unfreezes the active color, **☀ All (Shift+U)** unfreezes everything. A part without seeds gets one in its middle, so its color does not disappear. **Z** undoes freezing and unfreezing, as long as no seeds were added after it.
+- **Seams → lines (F)** turns color borders into yellow cut lines that you can erase or extend.
 
 ---
 
-## Горячие клавиши
+## Mesh check
 
-| Клавиша | Действие |
+After loading, the program checks that the model is watertight: no open edges (holes), no non-manifold edges (shared by three or more faces) and no flipped faces. If it finds a problem, a large red warning appears and the problem edges are drawn in red. Repair the model in Bambu Studio, save it and open it again before you paint.
+
+## Opening a painted 3MF
+
+Colors from a 3MF painted in Seamster or Bambu Studio are loaded frozen.
+
+- Only whole triangles are read, for filaments 1–6. Triangles split by the slicer's brush, or painted with filament 7 and above, are skipped. A message tells you how many, and you can paint them with seeds.
+- Unpainted triangles get the color of the filament assigned to their part.
+- Modifier and negative parts are not loaded. Tick **modifier** again where you need it.
+
+## Sessions
+
+**Save session** writes a `.seamster` file with the model, seeds, cut lines, freezes, rotation, colors, modifier choices, Bambu template and slider values. Open it with the normal **Open…** button. Nothing is saved automatically: closing the tab loses unsaved work.
+
+## Export to Bambu Studio
+
+1. **Template.** Without it Bambu Studio reports "3mf generated by an old version, loading geometry data only" and can drop the colors. The template needs at least as many filaments as you use colors, otherwise Bambu shows the extra colors as filament 1. The easiest way is to save one Bambu Studio project with a simple cube and 6 filaments, and pick it here.
+2. **Placement.** The model is centered on the build plate (128×128 mm without a template) with its lowest point at z = 0. A warning appears if it does not fit.
+3. **Colors.** Color N goes to filament slot N. The field on the right is the raw `paint_color` code.
+4. **Modifiers.** Tick **modifier** for a color to add a simplified closed volume around its area (`modifier_part`). It is shown translucent in the viewport. In Bambu Studio you can give it its own settings, such as walls or fuzzy skin.
+5. **File name.** Chrome shows a save dialog, other browsers download the file.
+
+**OBJ** exports the model with one face group per color.
+
+---
+
+## Keyboard shortcuts
+
+Shortcuts also work with a non-Latin keyboard layout.
+
+| Key | Action |
 |---|---|
-| 1–6 | Выбрать цвет |
-| S / L | Семена / разрез |
-| B | Кисть (в режиме семян) |
-| Z, Cmd+Z | Отмена |
-| Shift+клик | Удалить семя / стереть кусок линии разреза |
-| Alt+Shift+клик | Стереть участок линии целиком |
-| Пробел + тянуть | Вращать камеру в режиме кисти |
-| Enter / Esc | Замкнуть / закончить линию разреза |
-| [ ] или Shift+колесо | Прилипание пути при разрезе |
-| C / U | Заморозить / разморозить активный цвет |
-| Shift+U | Разморозить всё |
-| F | Швы → линии |
-| W | Сетка |
-| V | Показать/скрыть семена |
-| H | Сегменты / heatmap |
-| I | Информация о модели |
-| R | Сбросить камеру |
-| ? | Показать клавиши |
+| 1–6 | Pick a color |
+| S / L | Seeds / Cut |
+| B | Brush (Seeds mode) |
+| Z, Cmd/Ctrl+Z | Undo |
+| Shift+click | Remove a seed / erase a piece of a cut line |
+| Alt+Shift+click | Erase a whole line section |
+| Space+drag | Orbit while brushing |
+| Enter / Esc | Close / finish the cut line |
+| [ ] or Shift+wheel | Path pull while cutting |
+| C / U | Freeze / unfreeze the active color |
+| Shift+U | Unfreeze everything |
+| F | Seams → lines |
+| W / V | Wireframe / seeds |
+| H | Colors / heatmap |
+| I | Model info |
+| R | Reset camera |
+| ? | Show shortcuts |
 
 ---
 
-## Требования и ограничения
+## Requirements and limits
 
-- Браузер: Chrome (рекомендуется). Диалоги «Сохранить как» и перечитывание файла с диска работают только в Chrome и Edge.
-- Модели до ~500k–1M треугольников. Больше 1M будет медленно.
-- Модель должна быть замкнутой и с нормалями наружу. Если нормали смотрят внутрь, программа переворачивает их сама.
+- Chrome is recommended. The save dialog and re-reading a file from disk need Chrome or Edge.
+- The largest model tested has 500,000 triangles. Larger models work more slowly.
+- Up to 6 colors.
+- All objects in a 3MF are merged into one model.
 
-## Статус проверки
+## Test status
 
-Проверено:
-- Структура 3MF разбирается скриптами.
-- Программа работает в headless Chrome.
-- Файл с шаблоном Bambu открывается в Bambu Studio 2.9.2 с цветами.
+Tested:
 
-Не проверено:
-- Центрирование на столе в самом Bambu.
-- Модификаторы в Bambu.
-- Коды цветов 5–6.
-- Диалоги файлов в настоящем Chrome.
+- The structure of exported 3MF files, with scripts.
+- The program in headless Chrome.
+- Exported files with a Bambu template open in Bambu Studio 2.9.2 with colors and modifiers.
+- Paint codes match the table in the Bambu Studio source code.
 
-## Для разработки
+Not tested automatically:
 
-- `src/core.js`: алгоритмы без DOM (weld, топология, метрики впадин, BVH, сегментация, разрез, декимация и модификаторы).
-- `src/template.html`: интерфейс.
-- `python3 src/build.py`: вклеивает core в шаблон и пишет `index.html`.
+- Chrome's real file dialogs.
+- 3MF files from other slicers.
+
+## Development
+
+- `src/core.js`: algorithms without DOM (weld, topology, cavity metrics, BVH, segmentation, cutting, decimation, modifiers).
+- `src/template.html`: interface.
+- `python3 src/build.py` inserts the core into the template and writes `index.html`.
